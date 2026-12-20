@@ -1,0 +1,314 @@
+/**
+ * Tâches maison — API Apps Script (Google Sheets = base de données).
+ * Déployer en « Application Web » : exécuter en tant que « Moi », accès « Tout le monde ».
+ * Lecture et écritures passent toutes en POST : le jeton ne figure jamais dans une URL.
+ * Le jeton filtre les appels au hasard ; ce n'est pas une sécurité (aucune donnée sensible).
+ */
+const API_VERSION = 1;
+const TZ = 'Europe/Paris';
+
+const SCHEMA = {
+  Categories: ['id', 'nom', 'couleur', 'icone', 'ordre', 'active'],
+  Compteurs: ['id', 'nom', 'unite', 'ordre', 'actif'],
+  Releves: ['id', 'id_compteur', 'date', 'valeur', 'origine', 'id_historique', 'rupture', 'date_saisie'],
+  Taches: ['id', 'id_categorie', 'nom', 'consigne', 'declencheur', 'intervalle_nb', 'intervalle_unite', 'mode', 'date_reference',
+    'id_compteur', 'intervalle_compteur', 'mois_actifs', 'reporte_le', 'reporte_au', 'active', 'ordre'],
+  Historique: ['id', 'id_tache', 'date_realisation', 'id_releve', 'commentaire', 'date_saisie'],
+  Parametres: ['cle', 'valeur']
+};
+const PARAMS_DEFAUT = { seuil_jaune: '50', seuil_orange: '75', seuil_rouge: '90', moyenne_jours: '90', rappel_releve_jours: '30' };
+const DOUBLON_MS = 60 * 1000;
+
+// ======================= Entrées HTTP =======================
+
+// GET : simple test de vie (aucune donnée, aucun jeton dans l'URL)
+function doGet() {
+  return handle_(function () { return {}; });
+}
+
+function doPost(e) {
+  return handle_(function () {
+    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    checkToken_(body.jeton);
+    if (body.action === 'tout') return { data: lireTout_() };      // lecture : pas besoin du verrou
+    const fn = ACTIONS[body.action];
+    if (!fn) throw new Error('Action inconnue : ' + body.action);
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      const res = fn(body.payload || {}) || {};
+      SpreadsheetApp.flush();
+      return res;
+    } finally {
+      lock.releaseLock();
+    }
+  });
+}
+
+function handle_(fn) {
+  let out;
+  try {
+    out = Object.assign({ ok: true }, fn());
+  } catch (err) {
+    out = { ok: false, error: String(err && err.message || err) };
+  }
+  out.api = API_VERSION;
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Le jeton est rangé dans les propriétés du script (Paramètres du projet › Propriétés du script › JETON),
+// jamais dans le classeur : il n'apparaît ni dans les copies ni dans les exports.
+function checkToken_(jeton) {
+  const attendu = PropertiesService.getScriptProperties().getProperty('JETON');
+  if (!attendu) throw new Error('Propriété JETON absente du script');
+  if (jeton !== attendu) throw new Error('Jeton invalide');
+}
+
+// ======================= Actions (toutes sous verrou) =======================
+
+const ACTIONS = {
+  // Validation d'une tâche (+ relevé si la tâche a un compteur)
+  valider: function (p) {
+    const hist = lireTable_('Historique');
+    if (hist.some(function (h) { return h.id === p.id; })) return { ignore: 'deja_recu' };     // requête rejouée
+    const now = new Date();
+    if (isDuplicate_(hist, p.id_tache, p.date_realisation, now.getTime())) return { ignore: 'doublon' };  // validée 2 fois en 1 min
+    let idReleve = '';
+    if (p.releve) {
+      const r = p.releve;
+      validateReleve_(dernierBrut_(r.id_compteur, p.date_realisation), r.valeur, r.rupture === true || r.rupture === 'true');
+      idReleve = r.id;
+      ajouter_('Releves', { id: r.id, id_compteur: r.id_compteur, date: p.date_realisation, valeur: String(r.valeur),
+        origine: 'validation', id_historique: p.id, rupture: r.rupture ? 'true' : '', date_saisie: now.toISOString() });
+    }
+    ajouter_('Historique', { id: p.id, id_tache: p.id_tache, date_realisation: p.date_realisation, id_releve: idReleve,
+      commentaire: p.commentaire || '', date_saisie: now.toISOString() });
+    modifierParId_('Taches', p.id_tache, { reporte_le: '', reporte_au: '' });                  // une validation efface le report
+    return {};
+  },
+
+  supprimer_historique: function (p) {
+    const h = trouver_('Historique', p.id);
+    if (!h) return { ignore: 'absent' };
+    if (h.id_releve) supprimerParId_('Releves', h.id_releve);
+    supprimerParId_('Historique', p.id);
+    return {};
+  },
+
+  modifier_historique: function (p) {
+    const h = trouver_('Historique', p.id);
+    if (!h) throw new Error('Ligne d’historique introuvable');
+    modifierParId_('Historique', p.id, { date_realisation: p.date_realisation, commentaire: p.commentaire || '' });
+    if (h.id_releve) {
+      const maj = { date: p.date_realisation };
+      if (p.valeur !== undefined && p.valeur !== null && p.valeur !== '') maj.valeur = String(p.valeur);
+      modifierParId_('Releves', h.id_releve, maj);
+    }
+    return {};
+  },
+
+  releve: function (p) {
+    if (trouver_('Releves', p.id)) return { ignore: 'deja_recu' };
+    validateReleve_(dernierBrut_(p.id_compteur, p.date), p.valeur, p.rupture === true || p.rupture === 'true');
+    ajouter_('Releves', { id: p.id, id_compteur: p.id_compteur, date: p.date, valeur: String(p.valeur), origine: 'manuel',
+      id_historique: '', rupture: p.rupture ? 'true' : '', date_saisie: new Date().toISOString() });
+    return {};
+  },
+
+  supprimer_releve: function (p) {
+    const r = trouver_('Releves', p.id);
+    if (!r) return { ignore: 'absent' };
+    if (r.id_historique) throw new Error('Ce relevé vient d’une validation : modifie la ligne d’historique');
+    supprimerParId_('Releves', p.id);
+    return {};
+  },
+
+  // Création ou modification (catégorie, tâche, compteur). Archiver = active/actif à 'false'.
+  enregistrer: function (p) {
+    const table = p.table;
+    if (['Categories', 'Taches', 'Compteurs'].indexOf(table) < 0) throw new Error('Table interdite');
+    const obj = filtrer_(table, p.obj || {});
+    if (!obj.id) throw new Error('id manquant');
+    if (trouver_(table, obj.id)) modifierParId_(table, obj.id, obj);
+    else {
+      ajouter_(table, obj);
+      if (table === 'Compteurs' && p.releve_initial && p.releve_initial.valeur !== '' && !trouver_('Releves', p.releve_initial.id)) {
+        ajouter_('Releves', { id: p.releve_initial.id, id_compteur: obj.id, date: p.releve_initial.date, valeur: String(p.releve_initial.valeur),
+          origine: 'initial', id_historique: '', rupture: '', date_saisie: new Date().toISOString() });
+      }
+    }
+    return {};
+  },
+
+  reordonner: function (p) {
+    if (['Categories', 'Taches', 'Compteurs'].indexOf(p.table) < 0) throw new Error('Table interdite');
+    (p.ids || []).forEach(function (id, i) { modifierParId_(p.table, id, { ordre: String(i + 1) }); });
+    return {};
+  },
+
+  supprimer_definitif: function (p) {
+    if (p.table === 'Categories') {
+      if (lireTable_('Taches').some(function (t) { return t.id_categorie === p.id; })) throw new Error('Catégorie utilisée par des tâches');
+      supprimerParId_('Categories', p.id);
+    } else if (p.table === 'Compteurs') {
+      if (lireTable_('Taches').some(function (t) { return t.id_compteur === p.id; })) throw new Error('Compteur utilisé par des tâches');
+      supprimerOu_('Releves', function (r) { return r.id_compteur === p.id; });
+      supprimerParId_('Compteurs', p.id);
+    } else if (p.table === 'Taches') {
+      const hist = lireTable_('Historique').filter(function (h) { return h.id_tache === p.id; });
+      const rel = hist.map(function (h) { return h.id_releve; }).filter(String);
+      supprimerOu_('Releves', function (r) { return rel.indexOf(r.id) >= 0; });
+      supprimerOu_('Historique', function (h) { return h.id_tache === p.id; });
+      supprimerParId_('Taches', p.id);
+    } else throw new Error('Table interdite');
+    return {};
+  },
+
+  reporter: function (p) {
+    if (!trouver_('Taches', p.id_tache)) throw new Error('Tâche introuvable');
+    modifierParId_('Taches', p.id_tache, { reporte_le: p.reporte_le, reporte_au: p.reporte_au });
+    return {};
+  },
+
+  annuler_report: function (p) {
+    modifierParId_('Taches', p.id_tache, { reporte_le: '', reporte_au: '' });
+    return {};
+  },
+
+  parametres: function (p) {
+    const autorisees = Object.keys(PARAMS_DEFAUT);
+    const sh = feuille_('Parametres');
+    const rows = lireTable_('Parametres');
+    Object.keys(p.valeurs || {}).forEach(function (cle) {
+      if (autorisees.indexOf(cle) < 0) return;
+      const r = rows.filter(function (x) { return x.cle === cle; })[0];
+      if (r) sh.getRange(r._row, 2).setValue(String(p.valeurs[cle]));
+      else ajouter_('Parametres', { cle: cle, valeur: String(p.valeurs[cle]) });
+    });
+    return {};
+  }
+};
+
+// ======================= Règles pures (testées hors Google) =======================
+
+// Même tâche, même date de réalisation, saisie il y a moins d'une minute : doublon (double appui, validation à deux)
+function isDuplicate_(hist, idTache, dateReal, nowMs) {
+  return hist.some(function (h) {
+    if (h.id_tache !== idTache || h.date_realisation !== dateReal || !h.date_saisie) return false;
+    const t = Date.parse(h.date_saisie);
+    return isFinite(t) && Math.abs(nowMs - t) < DOUBLON_MS;
+  });
+}
+
+// Relevé inférieur au précédent : refusé, sauf changement de compteur confirmé
+function validateReleve_(dernierBrut, valeur, rupture) {
+  const v = Number(String(valeur).replace(/\s/g, '').replace(',', '.'));
+  if (!isFinite(v) || String(valeur) === '') throw new Error('Valeur de compteur invalide');
+  if (dernierBrut !== null && v < dernierBrut && !rupture) throw new Error('Valeur inférieure au dernier relevé (' + dernierBrut + ')');
+  return true;
+}
+
+// ======================= Accès aux feuilles =======================
+
+function feuille_(nom) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(nom);
+  if (!sh) throw new Error('Onglet manquant : ' + nom);
+  return sh;
+}
+
+// Lecture par nom de colonne (l'ordre des colonnes peut changer)
+function lireTable_(nom) {
+  const sh = feuille_(nom);
+  const vals = sh.getDataRange().getDisplayValues();
+  const head = vals[0].map(function (h) { return String(h).trim(); });
+  const out = [];
+  for (let i = 1; i < vals.length; i++) {
+    if (vals[i].every(function (v) { return v === ''; })) continue;
+    const o = { _row: i + 1 };
+    head.forEach(function (h, j) { if (h) o[h] = vals[i][j]; });
+    out.push(o);
+  }
+  return out;
+}
+
+function entetes_(sh) {
+  return sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+}
+
+function ajouter_(nom, obj) {
+  const sh = feuille_(nom);
+  const head = entetes_(sh);
+  const ligne = head.map(function (h) { return obj[h] === undefined || obj[h] === null ? '' : String(obj[h]); });
+  const r = sh.getRange(sh.getLastRow() + 1, 1, 1, head.length);
+  r.setNumberFormat('@');                                 // texte brut : Sheets ne convertit pas les dates
+  r.setValues([ligne]);
+}
+
+function trouver_(nom, id) {
+  return lireTable_(nom).filter(function (r) { return r.id === id; })[0] || null;
+}
+
+function modifierParId_(nom, id, champs) {
+  const r = trouver_(nom, id);
+  if (!r) return false;
+  const sh = feuille_(nom);
+  const head = entetes_(sh);
+  Object.keys(champs).forEach(function (k) {
+    const j = head.indexOf(k);
+    if (j >= 0 && k !== 'id' && champs[k] !== undefined) sh.getRange(r._row, j + 1).setValue(champs[k] === null ? '' : String(champs[k]));
+  });
+  return true;
+}
+
+function supprimerParId_(nom, id) {
+  supprimerOu_(nom, function (r) { return r.id === id; });
+}
+
+function supprimerOu_(nom, test) {
+  const sh = feuille_(nom);
+  lireTable_(nom).filter(test).map(function (r) { return r._row; })
+    .sort(function (a, b) { return b - a; })
+    .forEach(function (row) { sh.deleteRow(row); });
+}
+
+function filtrer_(table, obj) {
+  const o = {};
+  SCHEMA[table].forEach(function (k) { if (obj[k] !== undefined) o[k] = obj[k] === null ? '' : String(obj[k]); });
+  return o;
+}
+
+// Dernier relevé à cette date ou avant (une réalisation passée peut avoir une valeur plus basse que le relevé du jour)
+function dernierBrut_(idCompteur, date) {
+  const rel = lireTable_('Releves').filter(function (r) { return r.id_compteur === idCompteur && (!date || r.date <= date); })
+    .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.date_saisie < b.date_saisie ? -1 : 1); });
+  if (!rel.length) return null;
+  return Number(String(rel[rel.length - 1].valeur).replace(/\s/g, '').replace(',', '.'));
+}
+
+function lireParams_() {
+  const o = {};
+  lireTable_('Parametres').forEach(function (r) { o[r.cle] = r.valeur; });
+  return o;
+}
+
+function lireTout_() {
+  const nettoyer = function (rows) { return rows.map(function (r) { delete r._row; return r; }); };
+  const params = lireParams_();
+  return {
+    categories: nettoyer(lireTable_('Categories')),
+    compteurs: nettoyer(lireTable_('Compteurs')),
+    releves: nettoyer(lireTable_('Releves')),
+    taches: nettoyer(lireTable_('Taches')),
+    historique: nettoyer(lireTable_('Historique')),
+    parametres: params,
+    aujourdhui: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')
+  };
+}
+
+// Copie de sauvegarde du classeur (à lancer avant tout changement de structure)
+function sauvegarder() {
+  const ss = SpreadsheetApp.getActive();
+  const nom = ss.getName() + ' — sauvegarde ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH-mm');
+  DriveApp.getFileById(ss.getId()).makeCopy(nom);
+  Logger.log('Copie créée : ' + nom);
+}
