@@ -8,7 +8,7 @@ Application de suivi des tâches récurrentes de la maison. Une jauge par tâche
   - Tout passe en POST (corps text/plain en JSON) : la lecture (`tout`) comme les écritures. Le jeton n'apparaît donc jamais dans une URL. Les écritures sont protégées par LockService.
   - GET ne sert que de test de vie : il ne renvoie aucune donnée.
   - Le jeton est une propriété du script (`JETON`), jamais rangée dans le classeur.
-- **Classeur de départ** : `Taches maison.xlsx`, à importer dans le Google Sheets (Fichier › Importer › Remplacer la feuille de calcul). Il contient les 6 onglets en texte brut, 8 catégories et 34 tâches.
+- **Classeur de départ** : `Taches maison.xlsx`, à importer dans le Google Sheets (Fichier › Importer › Remplacer la feuille de calcul). Il contient les 6 onglets en texte brut, 8 catégories et 34 tâches, sans date de référence : elles sont toutes « à dater ».
 - **Site** (`index.html`, `style.css`, `calc.js`, `app.js`) sur GitHub Pages.
   - Les calculs se font dans `calc.js`, côté site.
   - Le cache local (localStorage) affiche les données tout de suite. Les saisies faites hors ligne attendent dans une file, rejouée au retour du réseau.
@@ -23,6 +23,7 @@ Application de suivi des tâches récurrentes de la maison. Une jauge par tâche
 - **Compteur** : valeur actuelle = dernier relevé + moyenne par jour × jours écoulés. La moyenne est calculée sur la période réglable (90 jours), sinon sur tout l'historique. Un relevé marqué « changement de compteur » garde la série continue.
 - **Jauge** : remplissage = max(temps, compteur), borné à 100 %. Seuils réglables (50 / 75 / 90).
 - **Report** : la date proposée est l'échéance suivante ; pour « premier atteint », la plus proche des deux. Pendant le report, seule cette date compte. Rien n'est noté dans l'historique, et la validation efface le report.
+- **Tâche à dater** : ni historique ni date de référence → aucun calcul, bouton « Dater ». « Jamais faite » démarre le cycle aujourd'hui. Calendrier fixe sans référence : calé sur la première réalisation saisie.
 - **Doublon** : même tâche, même date de réalisation, à moins d'une minute → ignorée.
 - **« Cette semaine »** : échéance entre aujourd'hui et dimanche (semaine civile).
 
@@ -30,12 +31,12 @@ Application de suivi des tâches récurrentes de la maison. Une jauge par tâche
 Voir la section « Mise en place » de la livraison 1.0, ou ci-dessous pour les mises à jour :
 - **Script modifié** : Déployer › Gérer les déploiements › crayon › Version « Nouvelle version » › Déployer. L'URL reste la même.
 - **Site modifié** : remplacer les fichiers dans le dépôt GitHub, puis attendre 1 à 2 minutes.
-- **Avant tout changement de structure du Sheets** : lancer la fonction `sauvegarder` dans l'éditeur Apps Script.
+- **Avant tout changement de structure du Sheets** : Fichier › Créer une copie. Le script ne demande que l'accès à ce classeur (`@OnlyCurrentDoc`), pas à Google Drive.
 - **Changer le jeton** : modifier la propriété `JETON` du script, puis le saisir de nouveau dans les Réglages de chaque appareil. Pas besoin de redéployer.
 - **Premier test de chaque livraison** : « Réglages affiche Version X.Y », sur iPhone et sur Mac. Si l'ancienne version s'affiche : fermer complètement l'app et la rouvrir (iPhone), ou Cmd+Maj+R (Mac).
 
 ## Tests
-Lancer `node tests/tests.js` (Node 18 ou plus récent) depuis la racine du dépôt. Les tests couvrent les 9 cas obligatoires, plus le report, la semaine civile et le tri.
+Lancer `node tests/tests.js` (Node 18 ou plus récent) depuis la racine du dépôt. Les tests couvrent les 9 cas obligatoires, plus le report, les tâches à dater, la semaine civile et le tri.
 
 ## Limites connues
 - Pas de service worker : le site a besoin du réseau pour se charger, mais les données en cache s'affichent avant la synchronisation.
@@ -47,3 +48,4 @@ Lancer `node tests/tests.js` (Node 18 ou plus récent) depuis la racine du dép�
 | Version | Date | Contenu |
 | --- | --- | --- |
 | 1.0 | 20/12/2026 | Première version : accueil, vue par catégorie, compteurs, détail, gestion, réglages, report. Classeur de départ à importer (34 tâches, 8 catégories), jeton dans les propriétés du script, lecture en POST. Script 1. |
+| 1.1 | 20/12/2026 | Tâches « à dater » : sans historique ni date de référence, elles attendent la saisie de la dernière réalisation (bandeau et filtre sur l'accueil, bouton « Dater », option « Jamais faite »). Calendrier fixe sans référence calé sur la première réalisation. Classeur de départ sans dates. Accès du script limité au classeur (`@OnlyCurrentDoc`). Script 1 inchangé dans son fonctionnement. |

@@ -172,6 +172,11 @@
     const useTime = task.declencheur !== 'compteur';
     const useCounter = task.declencheur !== 'date' && task.id_compteur;
 
+    // Ni historique ni date de référence : tâche « à dater », aucun calcul tant que la dernière réalisation n'est pas saisie
+    if (!last && !task.date_reference && !(task.reporte_au && task.reporte_le)) {
+      return Object.assign(st, { uninit: true, fill: 0, late: false, level: 'pause', driver: 'time', label: 'À dater : saisis la dernière réalisation', dueDate: null });
+    }
+
     // Report en cours : il remplace l'échéance (date seule), jusqu'à la prochaine validation
     if (task.reporte_au && task.reporte_le) {
       st.reported = true;
@@ -183,7 +188,7 @@
     if (useTime) {
       let start, due;
       if (task.mode === 'fixe') {
-        const ref = task.date_reference || today;
+        const ref = task.date_reference || (hist.length ? hist[0].date_realisation : today);   // sans référence : calé sur la 1re réalisation saisie
         if (last) {
           const k = closestOccurrenceIndex(ref, task.intervalle_nb, task.intervalle_unite, last.date_realisation);
           due = addInterval(ref, task.intervalle_nb, task.intervalle_unite, k + 1);
@@ -257,6 +262,7 @@
 
   // Tri par urgence : retard d'abord (le plus ancien en premier), puis remplissage décroissant, pauses à la fin
   function urgencyCompare(a, b) {
+    if (!!a.uninit !== !!b.uninit) return a.uninit ? 1 : -1;
     if (a.paused !== b.paused) return a.paused ? 1 : -1;
     if (a.late !== b.late) return a.late ? -1 : 1;
     if (a.late && b.late) return (a.dueDate || '') < (b.dueDate || '') ? -1 : 1;
@@ -264,7 +270,7 @@
   }
 
   function isThisWeek(st, today) {
-    return !st.paused && !st.late && st.dueDate && st.dueDate >= today && st.dueDate <= weekEnd(today);
+    return !st.uninit && !st.paused && !st.late && st.dueDate && st.dueDate >= today && st.dueDate <= weekEnd(today);
   }
 
   // Date proposée pour un report : l'échéance suivante (modifiable)

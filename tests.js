@@ -157,6 +157,20 @@ test('10. Report : date proposée et jauge', () => {
   assert.ok(pv <= '2028-03-15' && pv > '2026-12-20');
 });
 
+test('11. Tâche à dater (ni historique ni date de référence)', () => {
+  const t = tache({ date_reference: '' });
+  let st = C.taskStatus(t, data({}), P, '2026-12-20');
+  assert.equal(st.uninit, true); assert.equal(st.late, false); assert.equal(st.fill, 0); assert.equal(C.isThisWeek(st, '2026-12-20'), false);
+  st = C.taskStatus(t, data({ historique: [hist('2026-12-01')] }), P, '2026-12-20');
+  assert.equal(st.uninit, undefined); assert.equal(st.time.due, '2027-01-01');
+  // Calendrier fixe sans référence : calé sur la réalisation saisie
+  const f = tache({ date_reference: '', mode: 'fixe', intervalle_unite: 'an' });
+  st = C.taskStatus(f, data({ historique: [hist('2026-10-03')] }), P, '2026-12-20');
+  assert.equal(st.time.due, '2027-10-03');
+  st = C.taskStatus(f, data({ historique: [hist('2026-10-03'), hist('2027-10-20')] }), P, '2027-10-21');
+  assert.equal(st.time.due, '2028-10-03');                                       // le retard ne décale pas le calendrier
+});
+
 test('Divers : semaine civile, tri par urgence', () => {
   assert.equal(C.weekEnd('2026-12-14'), '2026-12-20');                           // lundi -> dimanche
   assert.equal(C.weekEnd('2026-12-20'), '2026-12-20');                           // dimanche

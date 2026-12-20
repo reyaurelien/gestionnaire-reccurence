@@ -1,5 +1,5 @@
 /* Tâches maison — interface (iPhone 13 mini d'abord, MacBook ensuite). */
-const APP_VERSION = '1.0';        // MAJEUR.MINEUR
+const APP_VERSION = '1.1';        // MAJEUR.MINEUR
 const APP_DATE = '2026-12-20';    // date de mise en ligne, aaaa-mm-jj
 const API_MIN = 1;                // version minimale du script
 
@@ -228,12 +228,12 @@ const API_MIN = 1;                // version minimale du script
   function taskCard(t, st) {
     const c = cat(t.id_categorie);
     const cnt = hasCounter(t) ? ' · ' + esc(cpt(t.id_compteur).nom) : '';
-    return '<article class="card task' + (st.paused && !st.reported ? ' pause' : '') + '">' +
+    return '<article class="card task' + ((st.paused && !st.reported) || st.uninit ? ' pause' : '') + '">' +
       '<button class="body" data-a="detail" data-id="' + t.id + '">' +
       '<div class="cat"><i class="dot" style="background:' + esc(c.couleur) + '"></i>' + esc(c.nom) + cnt + '</div>' +
       '<div class="name">' + esc(t.nom) + '</div>' + gauge(st) +
-      '<div class="meta"><span class="st' + (st.late || st.level === 'rouge' ? ' late' : '') + '">' + esc(st.label) + '</span><span class="iv">' + esc(ivLabel(t)) + '</span></div>' +
-      '</button><button class="btn fait" data-a="fait" data-id="' + t.id + '">Fait</button></article>';
+      '<div class="meta"><span class="st' + (st.late || st.level === 'rouge' ? ' late' : '') + '">' + esc(st.uninit ? 'À dater' : st.label) + '</span><span class="iv">' + esc(ivLabel(t)) + '</span></div>' +
+      '</button><button class="btn fait" data-a="fait" data-id="' + t.id + '">' + (st.uninit ? 'Dater' : 'Fait') + '</button></article>';
   }
 
   // ----- Accueil -----
@@ -249,11 +249,14 @@ const API_MIN = 1;                // version minimale du script
       const s = stats(c);
       if (s.needsReading) h += '<div class="banner"><span><b>' + esc(c.nom) + '</b> · ' + (s.last ? 'dernier relevé il y a ' + s.daysSince + ' jours' : 'aucun relevé') + '</span><button class="btn primary" data-a="releve" data-id="' + c.id + '">Relever</button></div>';
     });
+    const uninit = list.filter(x => x.st.uninit);
+    if (uninit.length) h += '<div class="banner warn"><span><b>' + uninit.length + ' tâche' + (uninit.length > 1 ? 's' : '') + ' à dater</b> · indique la dernière réalisation</span>' +
+      (S.filter === 'init' ? '<button class="btn" data-a="filter" data-v="tout">Tout voir</button>' : '<button class="btn primary" data-a="filter" data-v="init">Dater</button>') + '</div>';
     const cats = S.data.categories.filter(c => isOn(c.active)).sort(byOrder);
     h += '<div class="chips"><button class="chip' + (S.filter === 'tout' ? ' on' : '') + '" data-a="filter" data-v="tout">Tout</button>' +
       cats.map(c => '<button class="chip' + (S.filter === c.id ? ' on' : '') + '" data-a="filter" data-v="' + c.id + '">' + esc(c.nom) + '</button>').join('') + '</div>';
     let shown = list;
-    if (S.filter === 'retard') shown = late; else if (S.filter === 'semaine') shown = week;
+    if (S.filter === 'retard') shown = late; else if (S.filter === 'semaine') shown = week; else if (S.filter === 'init') shown = uninit;
     else if (S.filter !== 'tout') shown = list.filter(x => x.t.id_categorie === S.filter);
     shown.sort((a, b) => C.urgencyCompare(a.st, b.st));
     if (!S.data.taches.length && S.sync !== 'config') h += '<p class="empty">Aucune tâche. Crée-en une dans Gestion.</p>';
@@ -278,6 +281,7 @@ const API_MIN = 1;                // version minimale du script
     return h || '<p class="empty">Aucune catégorie.</p>';
   }
   function shortLabel(st) {
+    if (st.uninit) return 'à dater';
     if (st.paused && !st.reported) return 'en pause';
     if (st.reported) return 'reportée ' + C.fmtDate(st.time.due);
     if (st.late) return st.driver === 'counter' && st.counter && st.counter.late ? '+' + C.fmtNum(-st.counter.remaining) + ' ' + st.counter.unite : '+' + (-st.time.daysLeft) + ' j';
@@ -316,6 +320,7 @@ const API_MIN = 1;                // version minimale du script
     const cnt = hasCounter(t) ? cpt(t.id_compteur) : null;
     let h = header(c.nom + (cnt ? ' · ' + cnt.nom : ''), true) + '<main class="has-bar"><div><h1 class="title">' + esc(t.nom) + '</h1>' + (t.consigne ? '<p class="consigne">' + esc(t.consigne) + '</p>' : '') + '</div>';
     h += '<section class="card sec">';
+    if (st.uninit) h += '<div class="banner warn"><span>Jamais datée : indique la dernière réalisation, ou démarre le cycle aujourd’hui.</span></div>';
     if (st.reported) h += '<div class="banner"><span>Reportée au ' + C.fmtDateLong(st.time.due) + '</span><button class="btn" data-a="unreport" data-id="' + t.id + '">Annuler le report</button></div>';
     if (st.paused) h += '<div class="small">' + esc(st.reported ? 'Hors saison' : st.label) + '</div>';
     if (t.declencheur === 'premier') h += '<div class="small">Premier atteint · la jauge suit l’échéance la plus proche</div>';
@@ -346,7 +351,7 @@ const API_MIN = 1;                // version minimale du script
         '<span style="display:flex;justify-content:space-between;font-size:15px"><span>' + C.fmtDateLong(x.date_realisation) + '</span><span>' + (r ? C.fmtNum(C.num(r.valeur)) + ' ' + esc(cnt ? cnt.unite : '') : '') + '</span></span>' +
         (x.commentaire ? '<span class="small">' + esc(x.commentaire) + '</span>' : '') + '</button>';
     }).join('') + '<p class="small" style="margin:0">Touche une ligne pour la modifier ou la supprimer.</p>' : '<p class="small" style="margin:0">Jamais réalisée.</p>') + '</section>';
-    h += '</main><div class="bar"><button class="btn big" data-a="edit" data-table="Taches" data-id="' + t.id + '">Modifier</button><button class="btn primary big" style="flex:1" data-a="fait" data-id="' + t.id + '">Fait</button></div>';
+    h += '</main><div class="bar"><button class="btn big" data-a="edit" data-table="Taches" data-id="' + t.id + '">Modifier</button><button class="btn primary big" style="flex:1" data-a="fait" data-id="' + t.id + '">' + (st.uninit ? 'Dater' : 'Fait') + '</button></div>';
     return h;
   }
 
@@ -389,7 +394,7 @@ const API_MIN = 1;                // version minimale du script
   function openForm(table, id, dup) {
     let o;
     if (id) o = Object.assign({}, (table === 'Taches' ? S.data.taches : table === 'Categories' ? S.data.categories : S.data.compteurs).find(x => x.id === id));
-    else if (table === 'Taches') o = { id: '', id_categorie: (S.data.categories.find(c => isOn(c.active)) || {}).id || '', nom: '', consigne: '', declencheur: 'date', intervalle_nb: '1', intervalle_unite: 'mois', mode: 'realisation', date_reference: today(), id_compteur: '', intervalle_compteur: '', mois_actifs: '', active: 'true' };
+    else if (table === 'Taches') o = { id: '', id_categorie: (S.data.categories.find(c => isOn(c.active)) || {}).id || '', nom: '', consigne: '', declencheur: 'date', intervalle_nb: '1', intervalle_unite: 'mois', mode: 'realisation', date_reference: '', id_compteur: '', intervalle_compteur: '', mois_actifs: '', active: 'true' };
     else if (table === 'Categories') o = { id: '', nom: '', couleur: PALETTE[S.data.categories.length % PALETTE.length], icone: '', active: 'true' };
     else o = { id: '', nom: '', unite: 'km', actif: 'true' };
     S.form = { table: table, isNew: !id, o: o, last_date: '', last_val: '', init_val: '', init_date: today() };
@@ -415,7 +420,7 @@ const API_MIN = 1;                // version minimale du script
           '<select class="inp" name="intervalle_unite" aria-label="Unité">' + [['jour', 'jour(s)'], ['semaine', 'semaine(s)'], ['mois', 'mois'], ['an', 'an(s)']].map(u => '<option value="' + u[0] + '"' + (o.intervalle_unite === u[0] ? ' selected' : '') + '>' + u[1] + '</option>').join('') + '</select></div>' +
           seg('mode', [['realisation', 'Depuis réalisation'], ['fixe', 'Calendrier fixe']]);
       }
-      h += inp('date_reference', o.declencheur !== 'compteur' && o.mode === 'fixe' ? 'Première échéance du calendrier' : 'Départ du cycle (si jamais réalisée)', 'date');
+      h += inp('date_reference', o.declencheur !== 'compteur' && o.mode === 'fixe' ? 'Première échéance du calendrier (facultatif)' : 'Départ du cycle (facultatif)', 'date');
       if (o.declencheur !== 'date') {
         h += '<div class="label">Compteur</div>' + (cpts.length ? '<div class="inline"><select class="inp" name="id_compteur" aria-label="Compteur"><option value="">—</option>' + cpts.map(c => '<option value="' + c.id + '"' + (c.id === o.id_compteur ? ' selected' : '') + '>' + esc(c.nom) + ' (' + esc(c.unite) + ')</option>').join('') + '</select>' +
           '<input class="inp" style="width:120px" name="intervalle_compteur" inputmode="numeric" aria-label="Intervalle compteur" placeholder="Intervalle" value="' + esc(o.intervalle_compteur) + '"></div>' : '<p class="small" style="margin:0">Crée d’abord un compteur dans Gestion › Compteurs.</p>');
@@ -463,7 +468,6 @@ const API_MIN = 1;                // version minimale du script
       if (o.declencheur !== 'date' && (!o.id_compteur || !(C.num(o.intervalle_compteur) > 0))) { alert('Choisis un compteur et un intervalle compteur.'); return; }
       if (o.declencheur === 'compteur') { o.intervalle_nb = ''; o.mode = 'realisation'; }
       if (o.declencheur === 'date') { o.id_compteur = ''; o.intervalle_compteur = ''; }
-      if (!o.date_reference) o.date_reference = today();
       if (!o.id_categorie) { alert('Crée d’abord une catégorie.'); return; }
     }
     const list = T === 'Taches' ? S.data.taches : T === 'Categories' ? S.data.categories : S.data.compteurs;
@@ -508,14 +512,18 @@ const API_MIN = 1;                // version minimale du script
     let h = '<div class="backdrop"><div class="sheet" role="dialog" aria-modal="true"><div class="grip"></div>';
     if (sh.type === 'fait') {
       const t = task(sh.id), c = cat(t.id_categorie);
+      const init = sh.init;
       const k = hasCounter(t) ? cpt(t.id_compteur) : null;
       const d = sh.date, td = today(), hier = C.addDays(td, -1);
-      h += '<div><div class="small">' + esc(c.nom) + (k ? ' · ' + esc(k.nom) : '') + '</div><h2>' + esc(t.nom) + '</h2></div>' +
-        '<div class="field">Date de réalisation<div class="seg"><button type="button" class="' + (d === td ? 'on' : '') + '" data-a="sdate" data-v="' + td + '">Aujourd’hui</button><button type="button" class="' + (d === hier ? 'on' : '') + '" data-a="sdate" data-v="' + hier + '">Hier</button><button type="button" class="' + (d !== td && d !== hier ? 'on' : '') + '" data-a="sdate" data-v="autre">Autre…</button></div>' +
+      h += '<div><div class="small">' + esc(c.nom) + (k ? ' · ' + esc(k.nom) : '') + '</div><h2>' + esc(t.nom) + '</h2></div>';
+      if (init) h += '<label class="field">Dernière réalisation<input class="inp" type="date" id="s_date" max="' + td + '" value="' + esc(d) + '"></label>';
+      else h += '<div class="field">Date de réalisation<div class="seg"><button type="button" class="' + (d === td ? 'on' : '') + '" data-a="sdate" data-v="' + td + '">Aujourd’hui</button><button type="button" class="' + (d === hier ? 'on' : '') + '" data-a="sdate" data-v="' + hier + '">Hier</button><button type="button" class="' + (d !== td && d !== hier ? 'on' : '') + '" data-a="sdate" data-v="autre">Autre…</button></div>' +
         (d !== td && d !== hier || sh.other ? '<input class="inp" type="date" id="s_date" max="' + td + '" value="' + esc(d) + '">' : '') + '</div>';
       if (k) h += '<label class="field">' + esc(k.nom) + ' (' + esc(k.unite) + ') · obligatoire<input id="s_val" inputmode="numeric" value="' + esc(sh.val) + '" style="border:1.5px solid var(--primary)"><span class="hint">Prérempli avec l’estimation : corrige avec le compteur réel. Crée aussi un relevé.</span></label>';
       h += '<label class="field">Commentaire facultatif<textarea id="s_com" rows="2">' + esc(sh.com) + '</textarea></label>' +
-        '<div class="inline"><button type="button" class="btn big" data-a="closesheet">Annuler</button><button type="button" class="btn outline big" data-a="report" data-id="' + t.id + '">Reporter…</button><button type="button" class="btn primary big" style="flex:1" data-a="dovalider">Valider</button></div>';
+        (init ? '<div class="inline"><button type="button" class="btn outline big" data-a="startnow" data-id="' + t.id + '">Jamais faite</button><button type="button" class="btn primary big" style="flex:1" data-a="dovalider">Valider</button></div>' +
+          '<p class="small" style="margin:0">« Jamais faite » démarre le cycle aujourd’hui (calendrier fixe : première échéance dans un intervalle).</p>' :
+        '<div class="inline"><button type="button" class="btn big" data-a="closesheet">Annuler</button><button type="button" class="btn outline big" data-a="report" data-id="' + t.id + '">Reporter…</button><button type="button" class="btn primary big" style="flex:1" data-a="dovalider">Valider</button></div>');
     } else if (sh.type === 'report') {
       const t = task(sh.id);
       h += '<div><div class="small">Reporter</div><h2>' + esc(t.nom) + '</h2></div><label class="field">Nouvelle échéance<input class="inp" type="date" id="s_date" min="' + C.addDays(today(), 1) + '" value="' + esc(sh.date) + '"><span class="hint">Préremplie avec l’échéance suivante. Rien n’est noté dans l’historique.</span></label>' +
@@ -545,7 +553,8 @@ const API_MIN = 1;                // version minimale du script
   function openFait(id) {
     const t = task(id); let val = '';
     if (hasCounter(t)) { const s = stats(cpt(t.id_compteur)); if (s.last) val = String(Math.round(s.estimateRaw)); }
-    S.sheet = { type: 'fait', id: id, date: today(), val: val, com: '' };
+    const init = status(t).uninit;
+    S.sheet = { type: 'fait', id: id, date: init ? '' : today(), val: init ? '' : val, com: '', init: init };
     render();
   }
   function readSheet() {
@@ -567,8 +576,8 @@ const API_MIN = 1;                // version minimale du script
   function doValider() {
     readSheet();
     const sh = S.sheet, t = task(sh.id);
-    if (!sh.date || sh.date > today()) { alert('Date invalide.'); return; }
-    const p = { id: uid('h'), id_tache: t.id, date_realisation: sh.date, commentaire: sh.com.trim() };
+    if (!sh.date || sh.date > today()) { alert(sh.init ? 'Indique la date de la dernière réalisation.' : 'Date invalide.'); return; }
+    const p = { id: uid('h'), id_tache: t.id, date_realisation: sh.date, commentaire: sh.com.trim() || (sh.init ? 'Saisie initiale' : '') };
     if (hasCounter(t)) {
       const k = cpt(t.id_compteur);
       const chk = confirmReading(k, sh.val, sh.date); if (!chk.ok) return;
@@ -579,7 +588,7 @@ const API_MIN = 1;                // version minimale du script
     S.sheet = null;
     if (recent) { render(); toast('Déjà validée à l’instant'); return; }
     send('valider', p);
-    toast('« ' + t.nom + ' » faite', 'Annuler', () => send('supprimer_historique', { id: p.id }), 6000);
+    toast('« ' + t.nom + ' » ' + (sh.init ? 'datée' : 'faite'), 'Annuler', () => send('supprimer_historique', { id: p.id }), 6000);
   }
 
   // ---------- Événements ----------
@@ -598,6 +607,11 @@ const API_MIN = 1;                // version minimale du script
       case 'dovalider': doValider(); break;
       case 'report': { readSheet(); const t = task(id); S.sheet = { type: 'report', id: id, date: C.proposeReport(t, status(t), today()) }; render(); break; }
       case 'doreport': { readSheet(); const sh = S.sheet; if (!sh.date || sh.date <= today()) { alert('Choisis une date future.'); return; } S.sheet = null; send('reporter', { id_tache: sh.id, reporte_le: today(), reporte_au: sh.date }); toast('Reportée au ' + C.fmtDateLong(sh.date)); break; }
+      case 'startnow': {
+        const t = task(id), td = today();
+        const ref = t.mode === 'fixe' && t.declencheur !== 'compteur' ? C.addInterval(td, t.intervalle_nb, t.intervalle_unite, 1) : td;
+        S.sheet = null; send('enregistrer', { table: 'Taches', obj: { id: id, date_reference: ref } }); toast('Cycle démarré'); break;
+      }
       case 'unreport': S.sheet = null; send('annuler_report', { id_tache: id }); break;
       case 'releve': { const k = cpt(id), s = stats(k); S.sheet = { type: 'releve', id: id, date: today(), val: s.last ? String(Math.round(s.estimateRaw)) : '' }; render(); break; }
       case 'doreleve': {
