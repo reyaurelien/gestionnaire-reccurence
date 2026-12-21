@@ -39,8 +39,9 @@ Voir la section « Mise en place » de la livraison 1.0, ou ci-dessous pour les 
 Lancer `node tests/tests.js` (Node 18 ou plus récent) depuis la racine du dépôt. Les tests couvrent les 9 cas obligatoires, plus le report, les tâches à dater, la semaine civile et le tri.
 
 ## Limites connues
-- Pas de service worker : le site a besoin du réseau pour se charger, mais les données en cache s'affichent avant la synchronisation.
+- Pas de service worker. `index.html` charge `style.css`, `calc.js` et `app.js` avec une revalidation à chaque ouverture (`cache: 'no-cache'` : réponse 304 si rien n'a changé), et se replie sur le cache du navigateur hors ligne. Seul `index.html` peut rester en cache quelques minutes après un changement.
 - La réorganisation se fait avec les flèches ↑ ↓, pas par glisser-déposer : c'est plus fiable sur iPhone.
+- Icône d'écran d'accueil : `icon-180.png` (apple-touch-icon), `icon-192.png` (favicon) et `icon-512.png`, PNG opaques à la racine. Pas de manifest. Si l'icône change : incrémenter `?v=N` dans `index.html`.
 - La colonne `icone` des catégories existe mais n'est pas utilisée : une couleur douce suffit.
 - Les tâches voiture du catalogue ne sont pas importées : elles se créent dans l'appli, une fois les véhicules créés comme compteurs.
 
@@ -49,3 +50,5 @@ Lancer `node tests/tests.js` (Node 18 ou plus récent) depuis la racine du dép�
 | --- | --- | --- |
 | 1.0 | 20/12/2026 | Première version : accueil, vue par catégorie, compteurs, détail, gestion, réglages, report. Classeur de départ à importer (34 tâches, 8 catégories), jeton dans les propriétés du script, lecture en POST. Script 1. |
 | 1.1 | 20/12/2026 | Tâches « à dater » : sans historique ni date de référence, elles attendent la saisie de la dernière réalisation (bandeau et filtre sur l'accueil, bouton « Dater », option « Jamais faite »). Calendrier fixe sans référence calé sur la première réalisation. Classeur de départ sans dates. Accès du script limité au classeur (`@OnlyCurrentDoc`). Script 1 inchangé dans son fonctionnement. |
+| 1.2 | 20/12/2026 | Chargeur dans `index.html` : les fichiers du site sont revalidés à chaque ouverture, pour ne plus rester bloqué sur une ancienne version. Script 1. |
+| 1.3 | 21/12/2026 | Icône d'écran d'accueil (maison et jauge sur fond bleu) : `apple-touch-icon` 180 px et favicon 192 px, chemins relatifs. Script 1. |

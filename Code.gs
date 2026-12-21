@@ -1,4 +1,5 @@
 /**
+ * @OnlyCurrentDoc
  * Tâches maison — API Apps Script (Google Sheets = base de données).
  * Déployer en « Application Web » : exécuter en tant que « Moi », accès « Tout le monde ».
  * Lecture et écritures passent toutes en POST : le jeton ne figure jamais dans une URL.
@@ -303,12 +304,4 @@ function lireTout_() {
     parametres: params,
     aujourdhui: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')
   };
-}
-
-// Copie de sauvegarde du classeur (à lancer avant tout changement de structure)
-function sauvegarder() {
-  const ss = SpreadsheetApp.getActive();
-  const nom = ss.getName() + ' — sauvegarde ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH-mm');
-  DriveApp.getFileById(ss.getId()).makeCopy(nom);
-  Logger.log('Copie créée : ' + nom);
 }

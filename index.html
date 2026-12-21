@@ -8,12 +8,27 @@
 <meta name="apple-mobile-web-app-title" content="Maison">
 <meta name="theme-color" content="#F3F6FA">
 <title>Maison</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/png" href="icon-192.png?v=1">
+<link rel="apple-touch-icon" href="icon-180.png?v=1">
 </head>
 <body>
 <div class="app" id="app"></div>
-<script src="calc.js"></script>
-<script src="app.js"></script>
+<script>
+/* Chargeur : à chaque ouverture, demande au serveur si les fichiers ont changé (réponse 304 légère sinon).
+   Hors ligne, repli sur la copie en cache du navigateur. Évite de rester bloqué sur une ancienne version. */
+(function () {
+  function get(src) {
+    return fetch(src, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw r; return r.text(); })
+      .catch(function () { return fetch(src).then(function (r) { return r.text(); }); });
+  }
+  function run(code) { var s = document.createElement('script'); s.textContent = code; document.body.appendChild(s); }
+  Promise.all([get('style.css'), get('calc.js'), get('app.js')]).then(function (f) {
+    var st = document.createElement('style'); st.textContent = f[0]; document.head.appendChild(st);
+    run(f[1]); run(f[2]);
+  }).catch(function () {
+    document.getElementById('app').textContent = 'Impossible de charger l’application. Vérifie la connexion puis rouvre-la.';
+  });
+})();
+</script>
 </body>
 </html>
