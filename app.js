@@ -1,5 +1,5 @@
 /* Tâches maison — interface (iPhone 13 mini d'abord, MacBook ensuite). */
-const APP_VERSION = '1.5';        // MAJEUR.MINEUR
+const APP_VERSION = '1.7';        // MAJEUR.MINEUR
 const APP_DATE = '2026-12-21';    // date de mise en ligne, aaaa-mm-jj
 const API_MIN = 1;                // version minimale du script
 
@@ -45,6 +45,9 @@ const API_MIN = 1;                // version minimale du script
     return S.data.taches.filter(t => isOn(t.active) && isOn(cat(t.id_categorie).active));
   }
 
+  // Pictogrammes Tabler Icons, version outline (licence MIT), trait 2
+  const TABLER = {"home": "<path d=\"M5 12l-2 0l9 -9l9 9l-2 0\" /><path d=\"M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7\" /><path d=\"M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6\" />", "layout-grid": "<path d=\"M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" />", "gauge": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\" /><path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /><path d=\"M13.41 10.59l2.59 -2.59\" /><path d=\"M7 12a5 5 0 0 1 5 -5\" />", "pencil": "<path d=\"M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4\" /><path d=\"M13.5 6.5l4 4\" />", "refresh": "<path d=\"M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4\" /><path d=\"M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4\" />", "cloud-off": "<path d=\"M9.58 5.548c.24 -.11 .492 -.207 .752 -.286c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 .957 -.383 1.824 -1.003 2.454m-2.997 1.033h-11.343c-2.572 -.004 -4.657 -2.011 -4.657 -4.487c0 -2.475 2.085 -4.482 4.657 -4.482c.13 -.582 .37 -1.128 .7 -1.62\" /><path d=\"M3 3l18 18\" />", "alert-circle": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\" /><path d=\"M12 8v4\" /><path d=\"M12 16h.01\" />"};
+  function tab(n, size) { return '<svg viewBox="0 0 24 24" width="' + (size || 24) + '" height="' + (size || 24) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TABLER[n] + '</svg>'; }
   const ICON = {
     settings: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg>',
     back: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -178,19 +181,19 @@ const API_MIN = 1;                // version minimale du script
 
   function syncHtml() {
     const n = S.outbox.length;
-    const m = { idle: ['', '…'], busy: ['busy', 'Synchro…'], ok: ['', 'À jour'], err: ['err', 'Échec synchro'], off: ['off', 'Hors ligne'], config: ['err', 'À configurer'] }[S.sync] || ['', ''];
-    let txt = m[1];
-    if (n && (S.sync === 'off' || S.sync === 'err')) txt += ' · ' + n + ' en attente';
-    return '<span class="sync ' + m[0] + '" id="sync"><i></i>' + esc(txt) + '</span>';
+    const m = { idle: ['', 'Synchronisation…', 'refresh'], busy: ['busy', 'Synchronisation en cours', 'refresh'], ok: ['', 'À jour', 'refresh'],
+      err: ['err', 'Échec de la synchronisation', 'alert-circle'], off: ['off', 'Hors ligne', 'cloud-off'], config: ['err', 'Connexion à configurer', 'alert-circle'] }[S.sync] || ['', '', 'refresh'];
+    const txt = m[1] + (n ? ' · ' + n + ' en attente' : '');
+    return '<button class="sync ' + m[0] + '" id="sync" data-a="sync" aria-label="' + esc(txt) + '" title="' + esc(txt) + '">' + tab(m[2]) + (n ? '<b>' + n + '</b>' : '') + '</button>';
   }
   function renderHeader() { const el = document.getElementById('sync'); if (el) el.outerHTML = syncHtml(); }
 
   function header(title, sub) {
     const v = view();
-    return '<header class="top' + (sub ? ' sub' : '') + '">' +
-      (sub ? '<button class="icon-btn" data-a="back" aria-label="Retour">' + ICON.back + '</button>' : '') +
+    return '<header class="appbar' + (sub ? ' sub' : '') + '">' +
+      (sub ? '<button data-a="back" aria-label="Retour">' + ICON.back + '</button>' : '') +
       '<h1>' + esc(title) + '</h1>' + syncHtml() +
-      '<button class="icon-btn' + (v && v.type === 'reglages' ? ' on' : '') + '" data-a="settings" aria-label="Réglages" title="Réglages">' + ICON.settings + '</button>' +
+      '<button class="' + (v && v.type === 'reglages' ? 'on' : '') + '" data-a="settings" aria-label="Réglages" title="Réglages">' + ICON.settings + '</button>' +
       '</header>';
   }
 
@@ -198,13 +201,13 @@ const API_MIN = 1;                // version minimale du script
     const v = view();
     let html;
     if (!v) {
-      const titles = { accueil: 'Maison', categories: 'Catégories', compteurs: 'Compteurs', gestion: 'Gestion' };
-      html = header(titles[S.tab]) + '<main>' + banners() + ({ accueil: vAccueil, categories: vCategories, compteurs: vCompteurs, gestion: vGestion }[S.tab])() + '</main>' + tabs();
+      html = header('Gestionnaire') + '<main>' + banners() + ({ accueil: vAccueil, categories: vCategories, compteurs: vCompteurs, gestion: vGestion }[S.tab])() + '</main>';
     } else if (v.type === 'detail') html = vDetail(v.id);
     else if (v.type === 'form') html = vForm();
     else if (v.type === 'reglages') html = vReglages();
     const y = window.scrollY;
     app.innerHTML = html + (S.sheet ? vSheet() : '');
+    renderTabs(!v && !S.sheet);
     if (S.keepScroll) window.scrollTo(0, y);
     S.keepScroll = false;
     renderToast();
@@ -214,13 +217,17 @@ const API_MIN = 1;                // version minimale du script
     let h = '';
     if (S.sync === 'config') h += '<div class="banner"><span>Renseigne l’adresse du script et le jeton.</span><button class="btn primary" data-a="settings">Réglages</button></div>';
     if (S.api !== null && S.api < API_MIN) h += '<div class="banner err"><span>Script à mettre à jour (version ' + S.api + ', ' + API_MIN + ' requise)</span></div>';
+    if (S.sync === 'off') h += '<div class="banner"><span>Hors ligne' + (S.outbox.length ? ' · ' + S.outbox.length + ' saisie' + (S.outbox.length > 1 ? 's' : '') + ' en attente' : '') + '</span><button class="btn" data-a="sync">Réessayer</button></div>';
     if (S.sync === 'err' && S.syncMsg) h += '<div class="banner err"><span>' + esc(S.syncMsg) + '</span><button class="btn" data-a="sync">Réessayer</button></div>';
     return h;
   }
 
-  function tabs() {
-    const t = [['accueil', 'Accueil', ICON.home], ['categories', 'Catégories', ICON.grid], ['compteurs', 'Compteurs', ICON.gauge], ['gestion', 'Gestion', ICON.pen]];
-    return '<nav class="tabs">' + t.map(x => '<button class="' + (S.tab === x[0] ? 'on' : '') + '" data-a="tab" data-v="' + x[0] + '">' + x[2] + x[1] + '</button>').join('') + '</nav>';
+  function renderTabs(show) {
+    const nav = document.getElementById('tabbar'); if (!nav) return;
+    nav.hidden = !show;
+    if (!show) return;
+    const t = [['accueil', 'Accueil', 'home'], ['categories', 'Catégories', 'layout-grid'], ['compteurs', 'Compteurs', 'gauge'], ['gestion', 'Gestion', 'pencil']];
+    nav.innerHTML = t.map(x => '<button data-a="tab" data-v="' + x[0] + '"' + (S.tab === x[0] ? ' aria-current="page"' : '') + '>' + tab(x[2], 26) + x[1] + '</button>').join('');
   }
 
   function gauge(st, cls) { return '<div class="' + (cls || 'gauge') + '"><i class="lv-' + st.level + '" style="width:' + Math.round(st.fill * 100) + '%"></i></div>'; }
@@ -678,6 +685,8 @@ const API_MIN = 1;                // version minimale du script
   // Clic sur le fond sombre : ferme ; clic dans la fenêtre : rien
   document.addEventListener('click', e => { if (e.target.classList && e.target.classList.contains('backdrop')) { S.sheet = null; render(); } }, true);
 
+  document.addEventListener('focusin', e => { if (e.target.matches('input,textarea,select')) document.body.classList.add('kb'); });
+  document.addEventListener('focusout', () => document.body.classList.remove('kb'));
   window.addEventListener('online', sync);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); sync(); } });
 
