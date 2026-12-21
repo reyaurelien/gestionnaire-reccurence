@@ -1,5 +1,5 @@
 /* Tâches maison — interface (iPhone 13 mini d'abord, MacBook ensuite). */
-const APP_VERSION = '1.4';        // MAJEUR.MINEUR
+const APP_VERSION = '1.5';        // MAJEUR.MINEUR
 const APP_DATE = '2026-12-21';    // date de mise en ligne, aaaa-mm-jj
 const API_MIN = 1;                // version minimale du script
 

@@ -41,7 +41,7 @@ Lancer `node tests/tests.js` (Node 18 ou plus récent) depuis la racine du dép�
 ## Limites connues
 - Pas de service worker. `index.html` charge `style.css`, `calc.js` et `app.js` avec une revalidation à chaque ouverture (`cache: 'no-cache'` : réponse 304 si rien n'a changé), et se replie sur le cache du navigateur hors ligne. Seul `index.html` peut rester en cache quelques minutes après un changement.
 - La réorganisation se fait avec les flèches ↑ ↓, pas par glisser-déposer : c'est plus fiable sur iPhone.
-- Icône d'écran d'accueil : `icon-180.png` (apple-touch-icon), `icon-192.png` (favicon) et `icon-512.png`, PNG opaques à la racine, plus `manifest.json` (PNG 192 et 512 seulement, `purpose: any`), nécessaire pour que Firefox et Chrome sur iOS gardent l'icône. Si l'icône change : incrémenter `?v=N` dans `index.html` et dans `manifest.json`.
+- Icône d'écran d'accueil (convention commune) : pictogramme Tabler `home-check` blanc au trait sur vert sapin `#0F6E56`. Fichiers `icon-180.png` (apple-touch-icon), `icon-192.png` (favicon) et `icon-512.png`, PNG opaques à la racine, plus `manifest.json` (PNG 192 et 512 seulement, `purpose: any`), nécessaire pour que Firefox et Chrome sur iOS gardent l'icône. Si l'icône change : incrémenter `?v=N` dans `index.html` et dans `manifest.json`.
 - La colonne `icone` des catégories existe mais n'est pas utilisée : une couleur douce suffit.
 - Les tâches voiture du catalogue ne sont pas importées : elles se créent dans l'appli, une fois les véhicules créés comme compteurs.
 
@@ -53,3 +53,4 @@ Lancer `node tests/tests.js` (Node 18 ou plus récent) depuis la racine du dép�
 | 1.2 | 20/12/2026 | Chargeur dans `index.html` : les fichiers du site sont revalidés à chaque ouverture, pour ne plus rester bloqué sur une ancienne version. Script 1. |
 | 1.3 | 21/12/2026 | Icône d'écran d'accueil (maison et jauge sur fond bleu) : `apple-touch-icon` 180 px et favicon 192 px, chemins relatifs. Script 1. |
 | 1.4 | 21/12/2026 | Icône conservée sur l'écran d'accueil depuis Firefox iOS : ajout de `manifest.json` (PNG 192 et 512) et de `sizes="180x180"` sur l'apple-touch-icon. Script 1. |
+| 1.5 | 21/12/2026 | Icône conforme au style commun des applis : vert sapin `#0F6E56`, pictogramme Tabler `home-check` (trait 2, 55 % du côté). Cache des icônes renouvelé (`?v=2`). Script 1. |
