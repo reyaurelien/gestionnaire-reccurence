@@ -48,6 +48,7 @@ main.has-bar{padding-bottom:calc(110px + var(--safe-b))}
 .name{font-size:16px;font-weight:600;margin:2px 0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gauge{height:8px;border-radius:4px;background:var(--track);overflow:hidden}
 .gauge>i{display:block;height:100%;border-radius:4px}
+.lv-paye{background:var(--app)}
 .lv-vert{background:var(--vert)}.lv-jaune{background:var(--jaune)}.lv-orange{background:var(--orange)}.lv-rouge{background:var(--rouge)}.lv-pause{background:var(--pause)}
 .meta{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px;color:var(--ink2)}
 .meta .st.late{color:var(--late-ink);font-weight:600}
@@ -61,6 +62,13 @@ main.has-bar{padding-bottom:calc(110px + var(--safe-b))}
 .btn:disabled{opacity:.5}
 .group{padding:12px 14px 4px}
 .group h2{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:10px}
+.cat-head{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border:0;background:none;padding:2px 0 8px;text-align:left}
+.cat-name{flex:1;min-width:0;font-size:17px;font-weight:600;display:flex;flex-direction:column;gap:2px}
+.cat-name small{font-size:13px;font-weight:400;color:var(--ink2)}
+.cat-name small .late{color:var(--late-ink);font-weight:600}
+.chev{color:var(--ink2);display:flex;transition:transform .2s}
+.group.open .chev{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.chev{transition:none}}
 .group h2 small{margin-left:auto;font-size:13px;font-weight:400;color:var(--ink2)}
 .row{display:flex;align-items:center;gap:10px;min-height:44px;border:0;border-top:1px solid var(--line2);background:none;width:100%;padding:0;text-align:left}
 .row .t{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -115,3 +123,13 @@ body.kb .tabbar{display:none}
 .toast button{height:40px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#BFD4EE;font-weight:600}
 .empty{text-align:center;color:var(--ink2);padding:24px 8px;font-size:15px}
 .version{text-align:center;font-size:14px;color:var(--ink2);margin:8px 0 16px}
+/* Travaux */
+.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.totals>div{display:flex;flex-direction:column;gap:2px}
+.totals b{font-size:17px}
+.proj{display:block;width:100%;border:0;text-align:left;padding:12px 14px}
+.row.devis{padding:8px 0;align-items:flex-start}
+.row.devis .t{display:flex;flex-direction:column;gap:2px;white-space:normal}
+.row.devis .t small,.row.devis .s small{font-size:13px;color:var(--ink2);font-weight:400;display:block}
+.row.devis .s{max-width:none;color:var(--ink);font-size:15px}
+.row.devis .s.ret{color:var(--app);font-weight:600}

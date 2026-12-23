@@ -5,7 +5,7 @@
  * Lecture et écritures passent toutes en POST : le jeton ne figure jamais dans une URL.
  * Le jeton filtre les appels au hasard ; ce n'est pas une sécurité (aucune donnée sensible).
  */
-const API_VERSION = 1;
+const API_VERSION = 2;
 const TZ = 'Europe/Paris';
 
 const SCHEMA = {
@@ -15,7 +15,9 @@ const SCHEMA = {
   Taches: ['id', 'id_categorie', 'nom', 'consigne', 'declencheur', 'intervalle_nb', 'intervalle_unite', 'mode', 'date_reference',
     'id_compteur', 'intervalle_compteur', 'mois_actifs', 'reporte_le', 'reporte_au', 'active', 'ordre'],
   Historique: ['id', 'id_tache', 'date_realisation', 'id_releve', 'commentaire', 'date_saisie'],
-  Parametres: ['cle', 'valeur']
+  Parametres: ['cle', 'valeur'],
+  Travaux: ['id', 'nom', 'zone', 'description', 'statut', 'priorite', 'budget', 'montant_final', 'date_souhaitee', 'date_debut', 'date_fin', 'notes', 'ordre', 'active'],
+  Devis: ['id', 'id_travail', 'prestataire', 'contact', 'date_demande', 'date_reception', 'montant', 'statut', 'montant_paye', 'lien', 'notes']
 };
 const PARAMS_DEFAUT = { seuil_jaune: '50', seuil_orange: '75', seuil_rouge: '90', moyenne_jours: '90', rappel_releve_jours: '30' };
 const DOUBLON_MS = 60 * 1000;
@@ -127,7 +129,8 @@ const ACTIONS = {
   // Création ou modification (catégorie, tâche, compteur). Archiver = active/actif à 'false'.
   enregistrer: function (p) {
     const table = p.table;
-    if (['Categories', 'Taches', 'Compteurs'].indexOf(table) < 0) throw new Error('Table interdite');
+    if (['Categories', 'Taches', 'Compteurs', 'Travaux', 'Devis'].indexOf(table) < 0) throw new Error('Table interdite');
+    if (table === 'Devis' && p.obj && p.obj.id_travail && !trouver_('Travaux', p.obj.id_travail)) throw new Error('Projet introuvable');
     const obj = filtrer_(table, p.obj || {});
     if (!obj.id) throw new Error('id manquant');
     if (trouver_(table, obj.id)) modifierParId_(table, obj.id, obj);
@@ -142,7 +145,7 @@ const ACTIONS = {
   },
 
   reordonner: function (p) {
-    if (['Categories', 'Taches', 'Compteurs'].indexOf(p.table) < 0) throw new Error('Table interdite');
+    if (['Categories', 'Taches', 'Compteurs', 'Travaux'].indexOf(p.table) < 0) throw new Error('Table interdite');
     (p.ids || []).forEach(function (id, i) { modifierParId_(p.table, id, { ordre: String(i + 1) }); });
     return {};
   },
@@ -161,6 +164,11 @@ const ACTIONS = {
       supprimerOu_('Releves', function (r) { return rel.indexOf(r.id) >= 0; });
       supprimerOu_('Historique', function (h) { return h.id_tache === p.id; });
       supprimerParId_('Taches', p.id);
+    } else if (p.table === 'Travaux') {
+      supprimerOu_('Devis', function (d) { return d.id_travail === p.id; });
+      supprimerParId_('Travaux', p.id);
+    } else if (p.table === 'Devis') {
+      supprimerParId_('Devis', p.id);
     } else throw new Error('Table interdite');
     return {};
   },
@@ -301,6 +309,8 @@ function lireTout_() {
     releves: nettoyer(lireTable_('Releves')),
     taches: nettoyer(lireTable_('Taches')),
     historique: nettoyer(lireTable_('Historique')),
+    travaux: SpreadsheetApp.getActive().getSheetByName('Travaux') ? nettoyer(lireTable_('Travaux')) : [],   // onglets ajoutés en 2.0
+    devis: SpreadsheetApp.getActive().getSheetByName('Devis') ? nettoyer(lireTable_('Devis')) : [],
     parametres: params,
     aujourdhui: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')
   };

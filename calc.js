@@ -72,7 +72,7 @@
   }
 
   // ---------- Compteurs ----------
-  function num(v) { const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : null; }
+  function num(v) { if (v === null || v === undefined || String(v).trim() === '') return null; const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : null; }
 
   // Relevés triés, avec valeur continue (une « rupture » = compteur remplacé : on garde la continuité)
   function counterSeries(idCompteur, releves) {

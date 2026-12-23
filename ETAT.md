@@ -3,7 +3,7 @@
 Application de suivi des tâches récurrentes de la maison. Une jauge par tâche se remplit jusqu'à l'échéance : une date, un compteur (km, heures) ou le premier des deux atteint.
 
 ## Architecture
-- **Google Sheets** = base de données : onglets Categories, Compteurs, Releves, Taches, Historique, Parametres. Toutes les cellules sont en texte brut.
+- **Google Sheets** = base de données : onglets Categories, Compteurs, Releves, Taches, Historique, Parametres, et depuis la 2.0 Travaux et Devis. Toutes les cellules sont en texte brut.
 - **Apps Script** (`Code.gs`) = API JSON, déployée en application web.
   - Tout passe en POST (corps text/plain en JSON) : la lecture (`tout`) comme les écritures. Le jeton n'apparaît donc jamais dans une URL. Les écritures sont protégées par LockService.
   - GET ne sert que de test de vie : il ne renvoie aucune donnée.
@@ -14,6 +14,12 @@ Application de suivi des tâches récurrentes de la maison. Une jauge par tâche
   - Le cache local (localStorage) affiche les données tout de suite. Les saisies faites hors ligne attendent dans une file, rejouée au retour du réseau.
   - Chaque saisie a un identifiant créé par le site : une requête rejouée ne crée pas de doublon.
 - L'adresse du script et le jeton se saisissent dans Réglages et restent sur chaque appareil. Ils ne sont jamais dans le dépôt, qui est public.
+
+## Travaux (depuis la 2.0)
+- **Travaux** : id, nom, zone, description, statut (idee / devis / decide / en_cours / termine / abandonne), priorite (haute / moyenne / basse), budget, montant_final, date_souhaitee, date_debut, date_fin, notes, ordre, active.
+- **Devis** : id, id_travail, prestataire, contact, date_demande, date_reception, montant, statut (demande / recu / retenu / refuse), montant_paye, lien, notes.
+- Montants en euros TTC uniquement. Engagé = somme des devis retenus ; plusieurs devis peuvent être retenus (un par corps de métier). Payé = somme des `montant_paye` des devis retenus (acomptes cumulés, pas de détail par acompte).
+- Totaux de l'onglet : budget prévu, engagé et payé, hors projets abandonnés et archivés. Aucun lien avec les tâches récurrentes.
 
 ## Règles de calcul
 - **Depuis la réalisation** : échéance = réalisation + intervalle.
@@ -57,3 +63,5 @@ Lancer `node tests/tests.js` (Node 18 ou plus récent) depuis la racine du dép�
 | 1.5 | 21/12/2026 | Icône conforme au style commun des applis : vert sapin `#0F6E56`, pictogramme Tabler `home-check` (trait 2, 55 % du côté). Cache des icônes renouvelé (`?v=2`). Script 1. |
 | 1.6 | 21/12/2026 | Bandeau supérieur et menu inférieur communs à toutes les applis : bandeau vert sapin collé en haut (passe sous la barre d'état), menu fixe à icônes Tabler, masqué pendant la saisie. Synchro en bouton-icône. `theme-color` et barre d'état alignés sur la couleur de l'appli. Script 1. |
 | 1.7 | 21/12/2026 | L'appli s'appelle « Gestionnaire » : bandeau, titre de la page, nom sous l'icône et manifest. `?v=3` pour renouveler le cache du manifest et des icônes. Script 1. |
+| 1.8 | 23/12/2026 | Onglet Catégories en accordéon : les catégories sont repliées, avec leur résumé (tâches, en retard, cette semaine, à dater) ; une seule s'ouvre à la fois et le choix est mémorisé sur l'appareil. Script 1. |
+| 2.0 | 23/12/2026 | Onglet Travaux (5e entrée du menu) : projets par statut avec budget, engagé et jauge « Payé / engagé » ; fiche projet avec devis triés par montant, écart au budget, contacts et liens vers les PDF. Deux nouveaux onglets dans le Sheets (Travaux, Devis). Script 2 requis (`API_MIN` 2). |

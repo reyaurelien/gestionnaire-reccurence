@@ -1,13 +1,13 @@
 /* Tâches maison — interface (iPhone 13 mini d'abord, MacBook ensuite). */
-const APP_VERSION = '1.7';        // MAJEUR.MINEUR
-const APP_DATE = '2026-12-21';    // date de mise en ligne, aaaa-mm-jj
-const API_MIN = 1;                // version minimale du script
+const APP_VERSION = '2.0';        // MAJEUR.MINEUR
+const APP_DATE = '2026-12-23';    // date de mise en ligne, aaaa-mm-jj
+const API_MIN = 2;                // version minimale du script
 
 (function () {
   'use strict';
   const C = window.Calc;
   const K = { data: 'tm_data', outbox: 'tm_outbox', config: 'tm_config', ui: 'tm_ui' };
-  const EMPTY = { categories: [], compteurs: [], releves: [], taches: [], historique: [], parametres: {} };
+  const EMPTY = { categories: [], compteurs: [], releves: [], taches: [], historique: [], travaux: [], devis: [], parametres: {} };
   const PARAM_DEF = { seuil_jaune: '50', seuil_orange: '75', seuil_rouge: '90', moyenne_jours: '90', rappel_releve_jours: '30' };
   const PALETTE = ['#C9D7E8', '#D3E4F0', '#D5E3D8', '#DCE3EA', '#DDE8CF', '#E3DDEC', '#EDE0D2', '#D8E6E2', '#E8DCE3', '#E6E1D3'];
 
@@ -23,6 +23,7 @@ const API_MIN = 1;                // version minimale du script
     syncMsg: '',
     lastSync: load('tm_last', null),
     api: load('tm_api', null),
+    openCat: load('tm_opencat', null),
     tab: 'accueil', stack: [], sheet: null, filter: 'tout', gestion: 'Taches',
     form: null, toast: null
   };
@@ -46,7 +47,7 @@ const API_MIN = 1;                // version minimale du script
   }
 
   // Pictogrammes Tabler Icons, version outline (licence MIT), trait 2
-  const TABLER = {"home": "<path d=\"M5 12l-2 0l9 -9l9 9l-2 0\" /><path d=\"M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7\" /><path d=\"M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6\" />", "layout-grid": "<path d=\"M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" />", "gauge": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\" /><path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /><path d=\"M13.41 10.59l2.59 -2.59\" /><path d=\"M7 12a5 5 0 0 1 5 -5\" />", "pencil": "<path d=\"M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4\" /><path d=\"M13.5 6.5l4 4\" />", "refresh": "<path d=\"M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4\" /><path d=\"M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4\" />", "cloud-off": "<path d=\"M9.58 5.548c.24 -.11 .492 -.207 .752 -.286c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 .957 -.383 1.824 -1.003 2.454m-2.997 1.033h-11.343c-2.572 -.004 -4.657 -2.011 -4.657 -4.487c0 -2.475 2.085 -4.482 4.657 -4.482c.13 -.582 .37 -1.128 .7 -1.62\" /><path d=\"M3 3l18 18\" />", "alert-circle": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\" /><path d=\"M12 8v4\" /><path d=\"M12 16h.01\" />"};
+  const TABLER = {"home": "<path d=\"M5 12l-2 0l9 -9l9 9l-2 0\" /><path d=\"M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7\" /><path d=\"M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6\" />", "layout-grid": "<path d=\"M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" />", "gauge": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\" /><path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /><path d=\"M13.41 10.59l2.59 -2.59\" /><path d=\"M7 12a5 5 0 0 1 5 -5\" />", "pencil": "<path d=\"M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4\" /><path d=\"M13.5 6.5l4 4\" />", "refresh": "<path d=\"M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4\" /><path d=\"M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4\" />", "cloud-off": "<path d=\"M9.58 5.548c.24 -.11 .492 -.207 .752 -.286c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 .957 -.383 1.824 -1.003 2.454m-2.997 1.033h-11.343c-2.572 -.004 -4.657 -2.011 -4.657 -4.487c0 -2.475 2.085 -4.482 4.657 -4.482c.13 -.582 .37 -1.128 .7 -1.62\" /><path d=\"M3 3l18 18\" />", "hammer": "<path d=\"M11.414 10l-7.383 7.418a2.091 2.091 0 0 0 0 2.967a2.11 2.11 0 0 0 2.976 0l7.407 -7.385\" /><path d=\"M18.121 15.293l2.586 -2.586a1 1 0 0 0 0 -1.414l-7.586 -7.586a1 1 0 0 0 -1.414 0l-2.586 2.586a1 1 0 0 0 0 1.414l7.586 7.586a1 1 0 0 0 1.414 0\" />", "chevron-down": "<path d=\"M6 9l6 6l6 -6\" />", "alert-circle": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\" /><path d=\"M12 8v4\" /><path d=\"M12 16h.01\" />"};
   function tab(n, size) { return '<svg viewBox="0 0 24 24" width="' + (size || 24) + '" height="' + (size || 24) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TABLER[n] + '</svg>'; }
   const ICON = {
     settings: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg>',
@@ -63,7 +64,7 @@ const API_MIN = 1;                // version minimale du script
   function applyLocal(a, p, d) {
     const now = new Date().toISOString();
     const upsert = (list, obj) => { const i = list.findIndex(x => x.id === obj.id); if (i >= 0) list[i] = Object.assign({}, list[i], obj); else list.push(Object.assign({}, obj)); };
-    const listOf = { Categories: 'categories', Taches: 'taches', Compteurs: 'compteurs' };
+    const listOf = { Categories: 'categories', Taches: 'taches', Compteurs: 'compteurs', Travaux: 'travaux', Devis: 'devis' };
     switch (a) {
       case 'valider':
         if (d.historique.some(h => h.id === p.id)) break;
@@ -101,6 +102,7 @@ const API_MIN = 1;                // version minimale du script
           d.historique = d.historique.filter(h => h.id_tache !== p.id);
         }
         if (p.table === 'Compteurs') d.releves = d.releves.filter(r => r.id_compteur !== p.id);
+        if (p.table === 'Travaux') d.devis = d.devis.filter(x => x.id_travail !== p.id);
         d[listOf[p.table]] = d[listOf[p.table]].filter(x => x.id !== p.id);
         break;
       case 'reporter': upsert(d.taches, { id: p.id_tache, reporte_le: p.reporte_le, reporte_au: p.reporte_au }); break;
@@ -201,8 +203,9 @@ const API_MIN = 1;                // version minimale du script
     const v = view();
     let html;
     if (!v) {
-      html = header('Gestionnaire') + '<main>' + banners() + ({ accueil: vAccueil, categories: vCategories, compteurs: vCompteurs, gestion: vGestion }[S.tab])() + '</main>';
+      html = header('Gestionnaire') + '<main>' + banners() + ({ accueil: vAccueil, categories: vCategories, compteurs: vCompteurs, travaux: vTravaux, gestion: vGestion }[S.tab])() + '</main>';
     } else if (v.type === 'detail') html = vDetail(v.id);
+    else if (v.type === 'travail') html = vTravail(v.id);
     else if (v.type === 'form') html = vForm();
     else if (v.type === 'reglages') html = vReglages();
     const y = window.scrollY;
@@ -226,7 +229,7 @@ const API_MIN = 1;                // version minimale du script
     const nav = document.getElementById('tabbar'); if (!nav) return;
     nav.hidden = !show;
     if (!show) return;
-    const t = [['accueil', 'Accueil', 'home'], ['categories', 'Catégories', 'layout-grid'], ['compteurs', 'Compteurs', 'gauge'], ['gestion', 'Gestion', 'pencil']];
+    const t = [['accueil', 'Accueil', 'home'], ['categories', 'Catégories', 'layout-grid'], ['compteurs', 'Compteurs', 'gauge'], ['travaux', 'Travaux', 'hammer'], ['gestion', 'Gestion', 'pencil']];
     nav.innerHTML = t.map(x => '<button data-a="tab" data-v="' + x[0] + '"' + (S.tab === x[0] ? ' aria-current="page"' : '') + '>' + tab(x[2], 26) + x[1] + '</button>').join('');
   }
 
@@ -273,17 +276,27 @@ const API_MIN = 1;                // version minimale du script
   }
 
   // ----- Vue par catégorie -----
+  // Catégories en accordéon : une seule ouverte à la fois, état mémorisé sur l'appareil
   function vCategories() {
+    const td = today();
     const cats = S.data.categories.filter(c => isOn(c.active)).sort(byOrder);
     const h = cats.map(c => {
       const items = S.data.taches.filter(t => t.id_categorie === c.id && isOn(t.active)).map(t => ({ t: t, st: status(t) }))
         .sort((a, b) => C.urgencyCompare(a.st, b.st));
       const nLate = items.filter(x => x.st.late && !x.st.paused).length;
-      return '<section class="card group"><h2><i class="dot" style="width:12px;height:12px;background:' + esc(c.couleur) + '"></i>' + esc(c.nom) +
-        '<small>' + items.length + ' tâche' + (items.length > 1 ? 's' : '') + (nLate ? ' · ' + nLate + ' en retard' : '') + '</small></h2>' +
-        (items.length ? items.map(x => '<button class="row" data-a="detail" data-id="' + x.t.id + '"><span class="t">' + esc(x.t.nom) + '</span>' +
+      const nWeek = items.filter(x => C.isThisWeek(x.st, td)).length;
+      const nInit = items.filter(x => x.st.uninit).length;
+      const open = S.openCat === c.id;
+      const sum = [items.length + ' tâche' + (items.length > 1 ? 's' : '')];
+      if (nLate) sum.push('<b class="late">' + nLate + ' en retard</b>');
+      if (nWeek) sum.push(nWeek + ' cette semaine');
+      if (nInit) sum.push(nInit + ' à dater');
+      return '<section class="card group' + (open ? ' open' : '') + '"><button class="cat-head" data-a="togglecat" data-id="' + c.id + '" aria-expanded="' + open + '">' +
+        '<i class="dot" style="width:12px;height:12px;background:' + esc(c.couleur) + '"></i><span class="cat-name">' + esc(c.nom) + '<small>' + sum.join(' · ') + '</small></span>' +
+        '<span class="chev">' + tab('chevron-down') + '</span></button>' +
+        (open ? (items.length ? items.map(x => '<button class="row" data-a="detail" data-id="' + x.t.id + '"><span class="t">' + esc(x.t.nom) + '</span>' +
           gauge(x.st, 'mini') + '<span class="s' + (x.st.late ? ' late' : '') + '">' + esc(shortLabel(x.st)) + '</span></button>').join('') :
-          '<p class="small" style="padding:6px 0 10px">Aucune tâche</p>') + '</section>';
+          '<p class="small" style="padding:6px 0 10px">Aucune tâche</p>') : '') + '</section>';
     }).join('');
     return h || '<p class="empty">Aucune catégorie.</p>';
   }
@@ -362,6 +375,83 @@ const API_MIN = 1;                // version minimale du script
     return h;
   }
 
+  // ----- Travaux -----
+  const STATUTS = [['en_cours', 'En cours'], ['decide', 'Décidé'], ['devis', 'Devis en cours'], ['idee', 'Idée'], ['termine', 'Terminé'], ['abandonne', 'Abandonné']];
+  const STATUT_ORDRE = ['idee', 'devis', 'decide', 'en_cours', 'termine', 'abandonne'];
+  const PRIO = { haute: 'Priorité haute', moyenne: 'Priorité moyenne', basse: 'Priorité basse' };
+  const DSTATUT = [['demande', 'Demandé'], ['recu', 'Reçu'], ['retenu', 'Retenu'], ['refuse', 'Refusé']];
+  function eur(n) { return n === null || n === undefined || !isFinite(n) ? '—' : C.fmtNum(n) + ' €'; }
+  function lbl(list, k) { const x = list.find(y => y[0] === k); return x ? x[1] : k; }
+  function money(t) {                         // montants d'un projet : devis retenus = engagé
+    const dv = S.data.devis.filter(d => d.id_travail === t.id);
+    const ret = dv.filter(d => d.statut === 'retenu');
+    const engage = ret.reduce((a, d) => a + (C.num(d.montant) || 0), 0);
+    const paye = ret.reduce((a, d) => a + (C.num(d.montant_paye) || 0), 0);
+    return { dv: dv, ret: ret, budget: C.num(t.budget), engage: ret.length ? engage : null, paye: paye, final: C.num(t.montant_final) };
+  }
+  function payBar(paid, total) {
+    if (!total) return '';
+    const pc = Math.min(1, paid / total);
+    return '<div class="gauge" style="height:8px"><i class="lv-' + (pc >= 1 ? 'vert' : 'paye') + '" style="width:' + Math.round(pc * 100) + '%"></i></div>' +
+      '<div class="meta"><span>Payé ' + eur(paid) + ' / ' + eur(total) + '</span><span>' + Math.round(pc * 100) + ' %</span></div>';
+  }
+  function vTravaux() {
+    const list = S.data.travaux.filter(t => isOn(t.active));
+    const vivants = list.filter(t => t.statut !== 'abandonne');
+    let prevu = 0, engage = 0, paye = 0;
+    vivants.forEach(t => { const m = money(t); prevu += m.budget || 0; engage += m.engage || 0; paye += m.paye; });
+    let h = '<section class="card sec"><div class="totals"><div><span class="small">Budget prévu</span><b>' + eur(prevu) + '</b></div><div><span class="small">Engagé</span><b>' + eur(engage) + '</b></div><div><span class="small">Payé</span><b>' + eur(paye) + '</b></div></div>' + payBar(paye, engage) + '</section>';
+    h += '<button class="btn primary big" data-a="new" data-table="Travaux">Nouveau projet</button>';
+    if (!list.length) return h + '<p class="empty">Aucun projet. Ajoute les travaux que vous envisagez.</p>';
+    const prioRank = { haute: 0, moyenne: 1, basse: 2 };
+    STATUTS.forEach(([k, l]) => {
+      const arr = list.filter(t => (t.statut || 'idee') === k).sort((a, b) => (prioRank[a.priorite] ?? 1) - (prioRank[b.priorite] ?? 1) || byOrder(a, b));
+      if (!arr.length) return;
+      h += '<h3 class="label" style="margin:6px 2px 0">' + l + ' · ' + arr.length + '</h3>' + arr.map(t => {
+        const m = money(t);
+        const meta = [t.zone, t.priorite === 'haute' ? 'priorité haute' : ''].filter(Boolean).join(' · ');
+        const amounts = ['Budget ' + eur(m.budget)];
+        if (m.engage !== null) amounts.push('engagé ' + eur(m.engage));
+        if (t.statut === 'termine' && m.final !== null) amounts.push('final ' + eur(m.final));
+        const nd = m.dv.length;
+        return '<button class="card proj" data-a="travail" data-id="' + t.id + '"><div class="cat">' + esc(meta || '—') + '</div><div class="name">' + esc(t.nom) + '</div>' +
+          '<div class="small">' + amounts.join(' · ') + (nd ? ' · ' + nd + ' devis' + (m.ret.length ? ' (' + m.ret.length + ' retenu' + (m.ret.length > 1 ? 's' : '') + ')' : '') : '') + '</div>' +
+          (m.engage ? '<div style="margin-top:8px">' + payBar(m.paye, m.engage) + '</div>' : '') + '</button>';
+      }).join('');
+    });
+    const arch = S.data.travaux.filter(t => !isOn(t.active));
+    if (arch.length) h += '<section class="card group"><h2>Archivés<small>' + arch.length + '</small></h2>' + arch.map(t => '<button class="row" data-a="travail" data-id="' + t.id + '"><span class="t">' + esc(t.nom) + '</span></button>').join('') + '</section>';
+    return h;
+  }
+  function vTravail(id) {
+    const t = S.data.travaux.find(x => x.id === id);
+    if (!t) return header('Projet', true) + '<main><p class="empty">Projet introuvable.</p></main>';
+    const m = money(t);
+    let h = header(t.zone || 'Travaux', true) + '<main class="has-bar"><div><h1 class="title">' + esc(t.nom) + '</h1>' + (t.description ? '<p class="consigne">' + esc(t.description) + '</p>' : '') + '</div>';
+    h += '<section class="card sec" style="padding-bottom:4px"><div class="kv"><span>Statut</span><span>' + lbl(STATUTS, t.statut || 'idee') + '</span><span>Priorité</span><span>' + esc((PRIO[t.priorite] || '—').replace('Priorité ', '')) + '</span>' +
+      (t.date_souhaitee ? '<span>Souhaité pour</span><span>' + C.fmtDateLong(t.date_souhaitee) + '</span>' : '') +
+      (t.date_debut ? '<span>Début</span><span>' + C.fmtDateLong(t.date_debut) + '</span>' : '') + (t.date_fin ? '<span>Fin</span><span>' + C.fmtDateLong(t.date_fin) + '</span>' : '') +
+      '<span>Budget estimé</span><span>' + eur(m.budget) + '</span><span>Engagé (devis retenus)</span><span>' + eur(m.engage) + '</span>' +
+      (m.final !== null ? '<span>Montant final</span><span>' + eur(m.final) + '</span>' : '') + '</div></section>';
+    if (m.engage) h += '<section class="card sec"><h3>Paiements</h3>' + payBar(m.paye, m.engage) + '</section>';
+    const dv = m.dv.slice().sort((a, b) => (a.statut === 'refuse') - (b.statut === 'refuse') || (C.num(a.montant) ?? Infinity) - (C.num(b.montant) ?? Infinity));
+    h += '<section class="card sec"><h3>Devis · ' + dv.length + '</h3>' + (dv.length ? dv.map(d => {
+      const mt = C.num(d.montant);
+      const ecart = mt !== null && m.budget ? Math.round((mt - m.budget) / m.budget * 100) : null;
+      return '<button class="row devis" data-a="edit" data-table="Devis" data-id="' + d.id + '"><span class="t"><b>' + esc(d.prestataire) + '</b>' +
+        '<small>' + esc(lbl(DSTATUT, d.statut)) + (d.date_reception ? ' · reçu le ' + C.fmtDate(d.date_reception) : d.date_demande ? ' · demandé le ' + C.fmtDate(d.date_demande) : '') +
+        (d.statut === 'retenu' && C.num(d.montant_paye) ? ' · payé ' + eur(C.num(d.montant_paye)) : '') + '</small></span>' +
+        '<span class="s' + (d.statut === 'retenu' ? ' ret' : '') + '">' + (mt !== null ? eur(mt) : '—') + (ecart !== null ? '<small>' + (ecart > 0 ? '+' : '') + ecart + ' % / budget</small>' : '') + '</span></button>';
+    }).join('') : '<p class="small" style="margin:0">Aucun devis pour l’instant.</p>') + '</section>';
+    const links = dv.filter(d => d.lien || d.contact);
+    if (links.length) h += '<section class="card sec"><h3>Contacts et documents</h3>' + links.map(d => '<div class="small"><b style="color:var(--ink)">' + esc(d.prestataire) + '</b>' +
+      (d.contact ? ' · ' + (/^[+0-9 .]{8,}$/.test(d.contact) ? '<a href="tel:' + esc(d.contact.replace(/[ .]/g, '')) + '">' + esc(d.contact) + '</a>' : /@/.test(d.contact) ? '<a href="mailto:' + esc(d.contact) + '">' + esc(d.contact) + '</a>' : esc(d.contact)) : '') +
+      (d.lien && /^https?:\/\//.test(d.lien) ? ' · <a href="' + esc(d.lien) + '" target="_blank" rel="noopener">devis</a>' : '') + '</div>').join('') + '</section>';
+    if (t.notes) h += '<section class="card sec"><h3>Notes</h3><p class="consigne">' + esc(t.notes) + '</p></section>';
+    h += '</main><div class="bar"><button class="btn big" data-a="edit" data-table="Travaux" data-id="' + t.id + '">Modifier</button><button class="btn primary big" style="flex:1" data-a="newdevis" data-id="' + t.id + '">Ajouter un devis</button></div>';
+    return h;
+  }
+
   // ----- Gestion -----
   function vGestion() {
     const tbl = S.gestion;
@@ -398,9 +488,12 @@ const API_MIN = 1;                // version minimale du script
   }
 
   // ----- Formulaires -----
-  function openForm(table, id, dup) {
+  function tableList(T) { return { Taches: S.data.taches, Categories: S.data.categories, Compteurs: S.data.compteurs, Travaux: S.data.travaux, Devis: S.data.devis }[T]; }
+  function openForm(table, id, init) {
     let o;
-    if (id) o = Object.assign({}, (table === 'Taches' ? S.data.taches : table === 'Categories' ? S.data.categories : S.data.compteurs).find(x => x.id === id));
+    if (id) o = Object.assign({}, tableList(table).find(x => x.id === id));
+    else if (table === 'Travaux') o = { id: '', nom: '', zone: '', description: '', statut: 'idee', priorite: 'moyenne', budget: '', montant_final: '', date_souhaitee: '', date_debut: '', date_fin: '', notes: '', active: 'true' };
+    else if (table === 'Devis') o = Object.assign({ id: '', id_travail: '', prestataire: '', contact: '', date_demande: today(), date_reception: '', montant: '', statut: 'demande', montant_paye: '', lien: '', notes: '' }, init || {});
     else if (table === 'Taches') o = { id: '', id_categorie: (S.data.categories.find(c => isOn(c.active)) || {}).id || '', nom: '', consigne: '', declencheur: 'date', intervalle_nb: '1', intervalle_unite: 'mois', mode: 'realisation', date_reference: '', id_compteur: '', intervalle_compteur: '', mois_actifs: '', active: 'true' };
     else if (table === 'Categories') o = { id: '', nom: '', couleur: PALETTE[S.data.categories.length % PALETTE.length], icone: '', active: 'true' };
     else o = { id: '', nom: '', unite: 'km', actif: 'true' };
@@ -411,8 +504,9 @@ const API_MIN = 1;                // version minimale du script
   }
   function vForm() {
     const f = S.form, o = f.o, T = f.table;
-    const title = (f.isNew ? 'Nouvelle ' : 'Modifier la ') + { Taches: 'tâche', Categories: 'catégorie', Compteurs: 'compteur' }[T];
-    let h = header(T === 'Compteurs' ? (f.isNew ? 'Nouveau compteur' : 'Modifier le compteur') : title, true) + '<main class="has-bar"><form id="frm" onsubmit="return false" style="display:flex;flex-direction:column;gap:14px">';
+    const title = { Taches: f.isNew ? 'Nouvelle tâche' : 'Modifier la tâche', Categories: f.isNew ? 'Nouvelle catégorie' : 'Modifier la catégorie',
+      Compteurs: f.isNew ? 'Nouveau compteur' : 'Modifier le compteur', Travaux: f.isNew ? 'Nouveau projet' : 'Modifier le projet', Devis: f.isNew ? 'Nouveau devis' : 'Modifier le devis' }[T];
+    let h = header(title, true) + '<main class="has-bar"><form id="frm" onsubmit="return false" style="display:flex;flex-direction:column;gap:14px">';
     const inp = (k, label, type, extra) => '<label class="field">' + label + '<input name="' + k + '" type="' + (type || 'text') + '" value="' + esc(o[k]) + '"' + (extra || '') + '></label>';
     if (T === 'Taches') {
       const cats = S.data.categories.filter(c => isOn(c.active) || c.id === o.id_categorie).sort(byOrder);
@@ -441,6 +535,22 @@ const API_MIN = 1;                // version minimale du script
     } else if (T === 'Categories') {
       h += '<section class="card sec">' + inp('nom', 'Nom', 'text', ' required') + '<div class="label">Couleur</div><div class="swatches">' +
         PALETTE.map(p => '<button type="button" aria-label="Couleur ' + p + '" class="' + (o.couleur === p ? 'on' : '') + '" style="background:' + p + '" data-a="fset" data-k="couleur" data-v="' + p + '"></button>').join('') + '</div></section>';
+    } else if (T === 'Travaux') {
+      const sel = (k, opts) => '<select name="' + k + '">' + opts.map(x => '<option value="' + x[0] + '"' + (o[k] === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>';
+      h += '<section class="card sec">' + inp('nom', 'Projet (ex. Refaire la salle de bain)', 'text', ' required') + inp('zone', 'Pièce ou zone') +
+        '<label class="field">Description<textarea name="description" rows="3">' + esc(o.description) + '</textarea></label></section>' +
+        '<section class="card sec"><label class="field">Statut' + sel('statut', STATUT_ORDRE.map(k => [k, lbl(STATUTS, k)])) + '</label>' +
+        '<div class="label">Priorité</div><div class="seg">' + [['haute', 'Haute'], ['moyenne', 'Moyenne'], ['basse', 'Basse']].map(x => '<button type="button" class="' + (o.priorite === x[0] ? 'on' : '') + '" data-a="fset" data-k="priorite" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
+        inp('budget', 'Budget estimé (€ TTC)', 'text', ' inputmode="decimal"') + inp('montant_final', 'Montant final (€ TTC, une fois terminé)', 'text', ' inputmode="decimal"') + '</section>' +
+        '<section class="card sec">' + inp('date_souhaitee', 'Souhaité pour (facultatif)', 'date') + inp('date_debut', 'Début des travaux', 'date') + inp('date_fin', 'Fin des travaux', 'date') +
+        '<label class="field">Notes<textarea name="notes" rows="3">' + esc(o.notes) + '</textarea></label></section>';
+    } else if (T === 'Devis') {
+      h += '<section class="card sec">' + inp('prestataire', 'Prestataire', 'text', ' required') + inp('contact', 'Contact (téléphone ou e-mail)') +
+        inp('montant', 'Montant du devis (€ TTC)', 'text', ' inputmode="decimal"') +
+        '<div class="label">Statut</div><div class="seg">' + DSTATUT.map(x => '<button type="button" class="' + (o.statut === x[0] ? 'on' : '') + '" data-a="fset" data-k="statut" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
+        (o.statut === 'retenu' ? inp('montant_paye', 'Déjà payé (acomptes cumulés, € TTC)', 'text', ' inputmode="decimal"') : '') + '</section>' +
+        '<section class="card sec">' + inp('date_demande', 'Demandé le', 'date') + inp('date_reception', 'Reçu le', 'date') +
+        inp('lien', 'Lien vers le devis (PDF dans le Drive)', 'url', ' placeholder="https://…"') + '<label class="field">Notes<textarea name="notes" rows="3">' + esc(o.notes) + '</textarea></label></section>';
     } else {
       h += '<section class="card sec">' + inp('nom', 'Nom (ex. Clio)', 'text', ' required') +
         '<label class="field">Unité<select name="unite"><option value="km"' + (o.unite === 'km' ? ' selected' : '') + '>km</option><option value="h"' + (o.unite === 'h' ? ' selected' : '') + '>heures</option></select></label></section>';
@@ -448,9 +558,9 @@ const API_MIN = 1;                // version minimale du script
     }
     if (!f.isNew) {
       const flag = T === 'Compteurs' ? 'actif' : 'active';
-      h += '<div class="inline">' + (T === 'Taches' ? '<button type="button" class="btn" style="flex:1" data-a="dup">Dupliquer</button>' : '') +
-        '<button type="button" class="btn" style="flex:1" data-a="archive">' + (isOn(o[flag]) ? 'Archiver' : 'Réactiver') + '</button></div>' +
-        '<button type="button" class="btn danger" data-a="delete">Supprimer définitivement…</button>';
+      if (T !== 'Devis') h += '<div class="inline">' + (T === 'Taches' ? '<button type="button" class="btn" style="flex:1" data-a="dup">Dupliquer</button>' : '') +
+        '<button type="button" class="btn" style="flex:1" data-a="archive">' + (isOn(o[flag]) ? 'Archiver' : 'Réactiver') + '</button></div>';
+      h += '<button type="button" class="btn danger" data-a="delete">Supprimer définitivement…</button>';
     }
     h += '</form></main><div class="bar"><button class="btn primary big" style="flex:1" data-a="saveform">Enregistrer</button></div>';
     return h;
@@ -468,8 +578,18 @@ const API_MIN = 1;                // version minimale du script
   function saveForm() {
     readForm();
     const f = S.form, o = Object.assign({}, f.o), T = f.table;
-    if (!String(o.nom || '').trim()) { alert('Le nom est obligatoire.'); return; }
-    o.nom = o.nom.trim();
+    const nameKey = T === 'Devis' ? 'prestataire' : 'nom';
+    if (!String(o[nameKey] || '').trim()) { alert(T === 'Devis' ? 'Le prestataire est obligatoire.' : 'Le nom est obligatoire.'); return; }
+    o[nameKey] = o[nameKey].trim();
+    if (T === 'Travaux' || T === 'Devis') {
+      for (const k of ['budget', 'montant_final', 'montant', 'montant_paye']) {
+        if (o[k] === undefined || String(o[k]).trim() === '') continue;
+        const n = C.num(o[k]); if (n === null || n < 0) { alert('Montant invalide.'); return; }
+        o[k] = String(Math.round(n * 100) / 100);
+      }
+      if (T === 'Devis' && o.statut !== 'retenu') o.montant_paye = '';
+      if (T === 'Devis' && C.num(o.montant_paye) > C.num(o.montant)) { if (!confirm('Le montant payé dépasse le devis. Enregistrer quand même ?')) return; }
+    }
     if (T === 'Taches') {
       if (o.declencheur !== 'compteur' && !(Number(o.intervalle_nb) > 0)) { alert('Intervalle de temps invalide.'); return; }
       if (o.declencheur !== 'date' && (!o.id_compteur || !(C.num(o.intervalle_compteur) > 0))) { alert('Choisis un compteur et un intervalle compteur.'); return; }
@@ -477,8 +597,8 @@ const API_MIN = 1;                // version minimale du script
       if (o.declencheur === 'date') { o.id_compteur = ''; o.intervalle_compteur = ''; }
       if (!o.id_categorie) { alert('Crée d’abord une catégorie.'); return; }
     }
-    const list = T === 'Taches' ? S.data.taches : T === 'Categories' ? S.data.categories : S.data.compteurs;
-    if (f.isNew) { o.id = uid({ Taches: 't', Categories: 'c', Compteurs: 'k' }[T]); o.ordre = String(list.length + 1); }
+    const list = tableList(T);
+    if (f.isNew) { o.id = uid({ Taches: 't', Categories: 'c', Compteurs: 'k', Travaux: 'w', Devis: 'd' }[T]); if (T !== 'Devis') o.ordre = String(list.length + 1); }
     const payload = { table: T, obj: o };
     if (T === 'Compteurs' && f.isNew && f.init_val !== '') {
       if (C.num(f.init_val) === null) { alert('Valeur initiale invalide.'); return; }
@@ -640,6 +760,9 @@ const API_MIN = 1;                // version minimale du script
       case 'delhist': if (confirm('Supprimer cette ligne d’historique ? Les échéances seront recalculées.')) { const hid = S.sheet.id; S.sheet = null; send('supprimer_historique', { id: hid }); } break;
       case 'closesheet': S.sheet = null; render(); break;
       case 'toast': { const fn = S.toast && S.toast.fn; S.toast = null; renderToast(); if (fn) fn(); break; }
+      case 'travail': S.stack.push({ type: 'travail', id: id }); window.scrollTo(0, 0); render(); break;
+      case 'newdevis': openForm('Devis', null, { id_travail: id }); break;
+      case 'togglecat': S.openCat = S.openCat === id ? null : id; save('tm_opencat', S.openCat); S.keepScroll = true; render(); break;
       case 'gtab': S.gestion = el.dataset.v; render(); break;
       case 'new': openForm(el.dataset.table, null); break;
       case 'edit': if (S.stack.length && view().type === 'form') S.stack.pop(); openForm(el.dataset.table, id); break;
@@ -663,9 +786,10 @@ const API_MIN = 1;                // version minimale du script
         const f = S.form;
         if (f.table === 'Categories' && S.data.taches.some(t => t.id_categorie === f.o.id)) { alert('Cette catégorie contient des tâches : déplace-les ou supprime-les d’abord.'); return; }
         if (f.table === 'Compteurs' && S.data.taches.some(t => t.id_compteur === f.o.id)) { alert('Ce compteur est utilisé par des tâches.'); return; }
-        if (!confirm('Supprimer définitivement « ' + f.o.nom + ' » ' + (f.table === 'Taches' ? 'et tout son historique ' : f.table === 'Compteurs' ? 'et tous ses relevés ' : '') + '? Cette action est irréversible.')) return;
+        const nm = f.table === 'Devis' ? 'le devis de ' + f.o.prestataire : '« ' + f.o.nom + ' »';
+        if (!confirm('Supprimer définitivement ' + nm + ' ' + ({ Taches: 'et tout son historique ', Compteurs: 'et tous ses relevés ', Travaux: 'et tous ses devis ' }[f.table] || '') + '? Cette action est irréversible.')) return;
         send('supprimer_definitif', { table: f.table, id: f.o.id });
-        S.stack = S.stack.filter(v => !(v.type === 'detail' && v.id === f.o.id)); S.stack.pop(); S.form = null; render(); break;
+        S.stack = S.stack.filter(v => !((v.type === 'detail' || v.type === 'travail') && v.id === f.o.id)); S.stack.pop(); S.form = null; render(); break;
       }
       case 'savecfg': {
         const frm = document.getElementById('cfg');
