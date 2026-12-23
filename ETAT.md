@@ -33,6 +33,10 @@ Application de suivi des tâches récurrentes de la maison. Une jauge par tâche
 - **Doublon** : même tâche, même date de réalisation, à moins d'une minute → ignorée.
 - **« Cette semaine »** : échéance entre aujourd'hui et dimanche (semaine civile).
 
+## Rendu et synchronisation
+- Une synchro (au retour au premier plan, au retour du réseau, toutes les 5 min, après chaque saisie) ne redessine jamais l'écran pendant une saisie (formulaire ou fenêtre ouverts, champ actif) : seul l'indicateur du bandeau change, et l'écran est mis à jour à la prochaine action.
+- Avant tout rendu, ce qui est tapé dans le formulaire, la fenêtre ou les Réglages est recopié en mémoire, pour ne rien perdre.
+
 ## Déploiement
 Voir la section « Mise en place » de la livraison 1.0, ou ci-dessous pour les mises à jour :
 - **Script modifié** : Déployer › Gérer les déploiements › crayon › Version « Nouvelle version » › Déployer. L'URL reste la même.
@@ -65,3 +69,4 @@ Lancer `node tests/tests.js` (Node 18 ou plus récent) depuis la racine du dép�
 | 1.7 | 21/12/2026 | L'appli s'appelle « Gestionnaire » : bandeau, titre de la page, nom sous l'icône et manifest. `?v=3` pour renouveler le cache du manifest et des icônes. Script 1. |
 | 1.8 | 23/12/2026 | Onglet Catégories en accordéon : les catégories sont repliées, avec leur résumé (tâches, en retard, cette semaine, à dater) ; une seule s'ouvre à la fois et le choix est mémorisé sur l'appareil. Script 1. |
 | 2.0 | 23/12/2026 | Onglet Travaux (5e entrée du menu) : projets par statut avec budget, engagé et jauge « Payé / engagé » ; fiche projet avec devis triés par montant, écart au budget, contacts et liens vers les PDF. Deux nouveaux onglets dans le Sheets (Travaux, Devis). Script 2 requis (`API_MIN` 2). |
+| 2.1 | 23/12/2026 | Correctif : la synchronisation en arrière-plan redessinait l'écran et effaçait la saisie en cours (au retour dans l'appli après être allé copier un numéro ou un lien, par exemple). Elle ne touche plus l'écran pendant une saisie. Script 2. |

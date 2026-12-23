@@ -1,5 +1,5 @@
 /* Tâches maison — interface (iPhone 13 mini d'abord, MacBook ensuite). */
-const APP_VERSION = '2.0';        // MAJEUR.MINEUR
+const APP_VERSION = '2.1';        // MAJEUR.MINEUR
 const APP_DATE = '2026-12-23';    // date de mise en ligne, aaaa-mm-jj
 const API_MIN = 2;                // version minimale du script
 
@@ -122,7 +122,7 @@ const API_MIN = 2;                // version minimale du script
   // ---------- Synchronisation ----------
   let syncing = false, again = false;
   async function sync() {
-    if (!S.config.url || !S.config.jeton) { S.sync = 'config'; render(); return; }
+    if (!S.config.url || !S.config.jeton) { S.sync = 'config'; softRender(); return; }
     if (syncing) { again = true; return; }
     syncing = true; S.sync = 'busy'; renderHeader();
     try {
@@ -150,7 +150,7 @@ const API_MIN = 2;                // version minimale du script
       S.syncMsg = offline ? 'Hors ligne' : String(e.message || e);
     }
     syncing = false;
-    render();
+    softRender();
     if (again) { again = false; sync(); }
   }
   function checkApi(res) { if (res && res.api !== undefined) { S.api = res.api; save('tm_api', res.api); } }
@@ -199,7 +199,25 @@ const API_MIN = 2;                // version minimale du script
       '</header>';
   }
 
+  // Saisie en cours : formulaire ou fenêtre ouverts, ou champ actif
+  function editing() {
+    const a = document.activeElement;
+    return !!(S.form || S.sheet || (a && a.matches && a.matches('input,textarea,select')));
+  }
+  // Rendu déclenché par une synchro : pendant une saisie, seul l'indicateur du bandeau change ;
+  // l'écran sera redessiné à la prochaine action (navigation, fermeture, enregistrement)
+  function softRender() {
+    if (editing()) { renderHeader(); S.pendingRender = true; return; }
+    render();
+  }
+
   function render() {
+    // Ne rien perdre : on recopie ce qui est saisi avant de remplacer l'écran
+    if (S.form) readForm();
+    if (S.sheet) readSheet();
+    const cfg = document.getElementById('cfg');
+    if (cfg) { S.cfgDraft = {}; Array.from(cfg.elements).forEach(el => { if (el.name) S.cfgDraft[el.name] = el.value; }); }
+    S.pendingRender = false;
     const v = view();
     let html;
     if (!v) {
@@ -497,7 +515,7 @@ const API_MIN = 2;                // version minimale du script
     else if (table === 'Taches') o = { id: '', id_categorie: (S.data.categories.find(c => isOn(c.active)) || {}).id || '', nom: '', consigne: '', declencheur: 'date', intervalle_nb: '1', intervalle_unite: 'mois', mode: 'realisation', date_reference: '', id_compteur: '', intervalle_compteur: '', mois_actifs: '', active: 'true' };
     else if (table === 'Categories') o = { id: '', nom: '', couleur: PALETTE[S.data.categories.length % PALETTE.length], icone: '', active: 'true' };
     else o = { id: '', nom: '', unite: 'km', actif: 'true' };
-    S.form = { table: table, isNew: !id, o: o, last_date: '', last_val: '', init_val: '', init_date: today() };
+    S.form = { key: uid('f'), table: table, isNew: !id, o: o, last_date: '', last_val: '', init_val: '', init_date: today() };
     S.stack.push({ type: 'form' });
     window.scrollTo(0, 0);
     render();
@@ -506,7 +524,7 @@ const API_MIN = 2;                // version minimale du script
     const f = S.form, o = f.o, T = f.table;
     const title = { Taches: f.isNew ? 'Nouvelle tâche' : 'Modifier la tâche', Categories: f.isNew ? 'Nouvelle catégorie' : 'Modifier la catégorie',
       Compteurs: f.isNew ? 'Nouveau compteur' : 'Modifier le compteur', Travaux: f.isNew ? 'Nouveau projet' : 'Modifier le projet', Devis: f.isNew ? 'Nouveau devis' : 'Modifier le devis' }[T];
-    let h = header(title, true) + '<main class="has-bar"><form id="frm" onsubmit="return false" style="display:flex;flex-direction:column;gap:14px">';
+    let h = header(title, true) + '<main class="has-bar"><form id="frm" data-fk="' + S.form.key + '" onsubmit="return false" style="display:flex;flex-direction:column;gap:14px">';
     const inp = (k, label, type, extra) => '<label class="field">' + label + '<input name="' + k + '" type="' + (type || 'text') + '" value="' + esc(o[k]) + '"' + (extra || '') + '></label>';
     if (T === 'Taches') {
       const cats = S.data.categories.filter(c => isOn(c.active) || c.id === o.id_categorie).sort(byOrder);
@@ -566,7 +584,7 @@ const API_MIN = 2;                // version minimale du script
     return h;
   }
   function readForm() {   // recopie les champs saisis dans S.form avant un nouveau rendu
-    const frm = document.getElementById('frm'); if (!frm) return;
+    const frm = document.getElementById('frm'); if (!frm || !S.form || frm.dataset.fk !== S.form.key) return;
     const f = S.form;
     Array.from(frm.elements).forEach(el => {
       if (!el.name) return;
@@ -616,16 +634,16 @@ const API_MIN = 2;                // version minimale du script
 
   // ----- Réglages -----
   function vReglages() {
-    const p = params();
+    const p = params(), d = S.cfgDraft || {};      // brouillon : valeurs tapées mais pas encore enregistrées
     const ver = 'Version ' + APP_VERSION + ' · ' + C.fmtDateLong(APP_DATE) + (S.api !== null ? ' · script ' + S.api : '');
     return header('Réglages', true) + '<main><form id="cfg" onsubmit="return false" style="display:flex;flex-direction:column;gap:14px">' +
-      '<section class="card sec"><h3>Connexion</h3><label class="field">Adresse du script<input name="url" type="url" autocomplete="off" value="' + esc(S.config.url) + '" placeholder="https://script.google.com/macros/s/…/exec"></label>' +
-      '<label class="field">Jeton<input name="jeton" autocomplete="off" value="' + esc(S.config.jeton) + '"></label><button type="button" class="btn outline" data-a="savecfg">Enregistrer la connexion</button></section>' +
+      '<section class="card sec"><h3>Connexion</h3><label class="field">Adresse du script<input name="url" type="url" autocomplete="off" value="' + esc(d.url ?? S.config.url) + '" placeholder="https://script.google.com/macros/s/…/exec"></label>' +
+      '<label class="field">Jeton<input name="jeton" autocomplete="off" value="' + esc(d.jeton ?? S.config.jeton) + '"></label><button type="button" class="btn outline" data-a="savecfg">Enregistrer la connexion</button></section>' +
       '<section class="card sec"><h3>Seuils de la jauge</h3><div style="display:flex;height:12px;border-radius:6px;overflow:hidden"><span class="lv-vert" style="width:' + p.seuil_jaune + '%"></span><span class="lv-jaune" style="width:' + (p.seuil_orange - p.seuil_jaune) + '%"></span><span class="lv-orange" style="width:' + (p.seuil_rouge - p.seuil_orange) + '%"></span><span class="lv-rouge" style="flex:1"></span></div>' +
       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' + [['seuil_jaune', 'Jaune dès'], ['seuil_orange', 'Orange dès'], ['seuil_rouge', 'Rouge dès']].map(x =>
-        '<label class="field" style="font-weight:400;color:var(--ink2);font-size:13px">' + x[1] + ' (%)<input name="' + x[0] + '" inputmode="numeric" value="' + esc(p[x[0]]) + '"></label>').join('') + '</div>' +
-      '<label class="field">Période de la moyenne (jours)<input name="moyenne_jours" inputmode="numeric" value="' + esc(p.moyenne_jours) + '"></label>' +
-      '<label class="field">Rappel de relevé après (jours)<input name="rappel_releve_jours" inputmode="numeric" value="' + esc(p.rappel_releve_jours) + '"></label>' +
+        '<label class="field" style="font-weight:400;color:var(--ink2);font-size:13px">' + x[1] + ' (%)<input name="' + x[0] + '" inputmode="numeric" value="' + esc(d[x[0]] ?? p[x[0]]) + '"></label>').join('') + '</div>' +
+      '<label class="field">Période de la moyenne (jours)<input name="moyenne_jours" inputmode="numeric" value="' + esc(d.moyenne_jours ?? p.moyenne_jours) + '"></label>' +
+      '<label class="field">Rappel de relevé après (jours)<input name="rappel_releve_jours" inputmode="numeric" value="' + esc(d.rappel_releve_jours ?? p.rappel_releve_jours) + '"></label>' +
       '<button type="button" class="btn outline" data-a="saveparams">Enregistrer les réglages</button></section>' +
       '<section class="card sec" style="flex-direction:row;align-items:center"><div style="flex:1"><div>Synchronisation</div><div class="small">' +
       (S.lastSync ? 'Dernière réussie le ' + C.fmtDate(S.lastSync.slice(0, 10)) + ' à ' + new Date(S.lastSync).toTimeString().slice(0, 5) : 'Jamais') + ' · ' + S.outbox.length + ' en attente</div></div>' +
@@ -636,7 +654,7 @@ const API_MIN = 2;                // version minimale du script
   // ----- Fenêtres du bas -----
   function vSheet() {
     const sh = S.sheet;
-    let h = '<div class="backdrop"><div class="sheet" role="dialog" aria-modal="true"><div class="grip"></div>';
+    let h = '<div class="backdrop"><div class="sheet" role="dialog" aria-modal="true" data-sk="' + (sh.key || (sh.key = uid('s'))) + '"><div class="grip"></div>';
     if (sh.type === 'fait') {
       const t = task(sh.id), c = cat(t.id_categorie);
       const init = sh.init;
@@ -686,6 +704,8 @@ const API_MIN = 2;                // version minimale du script
   }
   function readSheet() {
     const sh = S.sheet; if (!sh) return;
+    const box = document.querySelector('.sheet');
+    if (!box || box.dataset.sk !== sh.key) return;              // fenêtre affichée ≠ fenêtre en mémoire : rien à relire
     const d = document.getElementById('s_date'), v = document.getElementById('s_val'), c = document.getElementById('s_com');
     if (d) sh.date = d.value; if (v) sh.val = v.value; if (c) sh.com = c.value;
   }
@@ -725,7 +745,7 @@ const API_MIN = 2;                // version minimale du script
     const a = el.dataset.a, id = el.dataset.id;
     switch (a) {
       case 'tab': S.tab = el.dataset.v; S.stack = []; window.scrollTo(0, 0); render(); break;
-      case 'settings': if (!(view() && view().type === 'reglages')) { S.stack.push({ type: 'reglages' }); window.scrollTo(0, 0); render(); } break;
+      case 'settings': if (!(view() && view().type === 'reglages')) { S.cfgDraft = null; S.stack.push({ type: 'reglages' }); window.scrollTo(0, 0); render(); } break;
       case 'back': S.stack.pop(); S.form = null; render(); break;
       case 'filter': S.filter = S.filter === el.dataset.v && el.dataset.v !== 'tout' ? 'tout' : el.dataset.v; render(); break;
       case 'detail': S.stack.push({ type: 'detail', id: id }); window.scrollTo(0, 0); render(); break;
@@ -812,9 +832,9 @@ const API_MIN = 2;                // version minimale du script
   document.addEventListener('focusin', e => { if (e.target.matches('input,textarea,select')) document.body.classList.add('kb'); });
   document.addEventListener('focusout', () => document.body.classList.remove('kb'));
   window.addEventListener('online', sync);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); sync(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
 
   render();
   sync();
-  setInterval(() => { if (document.visibilityState === 'visible' && !S.sheet && !S.form) sync(); }, 5 * 60 * 1000);
+  setInterval(() => { if (document.visibilityState === 'visible' && !editing()) sync(); }, 5 * 60 * 1000);
 })();
