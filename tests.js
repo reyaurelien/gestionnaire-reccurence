@@ -171,6 +171,30 @@ test('11. Tâche à dater (ni historique ni date de référence)', () => {
   assert.equal(st.time.due, '2028-10-03');                                       // le retard ne décale pas le calendrier
 });
 
+test('12. Travaux : fait maison, prestataire, acompte et solde', () => {
+  const el = [{ id_travail: 'w1', montant: '100', paye: 'true' }, { id_travail: 'w1', montant: '500', paye: 'true' }, { id_travail: 'w1', montant: '850', paye: '' }, { id_travail: 'w9', montant: '999', paye: 'true' }];
+  let m = C.travailMoney({ id: 'w1', statut: 'en_cours', mode: 'maison', budget: '1500' }, [], el);
+  assert.equal(m.total, 1450); assert.equal(m.paye, 600); assert.equal(m.reste, 850); assert.equal(m.budget, 1500);
+  const dv = [{ id_travail: 'w2', statut: 'retenu', montant: '2200', acompte: '660', acompte_paye_le: '2026-12-05', solde_paye_le: '' },
+              { id_travail: 'w2', statut: 'refuse', montant: '2650' }];
+  m = C.travailMoney({ id: 'w2', statut: 'en_cours', mode: 'prestataire' }, dv, []);
+  assert.equal(m.total, 2200); assert.equal(m.acompte, 660); assert.equal(m.solde, 1540); assert.equal(m.paye, 660); assert.equal(m.reste, 1540);
+  dv[0].solde_paye_le = '2027-01-20';
+  assert.equal(C.travailMoney({ id: 'w2', statut: 'en_cours', mode: 'prestataire' }, dv, []).reste, 0);
+  // Données 2.0 : montant payé cumulé, sans dates
+  m = C.travailMoney({ id: 'w3', statut: 'en_cours' }, [{ id_travail: 'w3', statut: 'retenu', montant: '8400', montant_paye: '2500' }], []);
+  assert.equal(m.paye, 2500); assert.equal(m.reste, 5900);
+  // À venir : budget, sinon devis le moins cher
+  assert.equal(C.travailMoney({ id: 'w4', statut: 'devis' }, [{ id_travail: 'w4', montant: '4200' }, { id_travail: 'w4', montant: '3900' }], []).estimation, 3900);
+  assert.equal(C.travailMoney({ id: 'w4', statut: 'devis', budget: '4000' }, [{ id_travail: 'w4', montant: '3900' }], []).estimation, 4000);
+  assert.equal(C.acompteEuros('3900', '30', '%'), 1170); assert.equal(C.acompteEuros('3900', '500', '€'), 500); assert.equal(C.acompteEuros('3900', '5000', '€'), 3900);
+  assert.equal(C.travailGroupe({ statut: 'decide' }), 'a_venir'); assert.equal(C.travailGroupe({ statut: 'termine' }), 'realise');
+});
+
+test('Divers : champ vide = pas de valeur', () => {
+  assert.equal(C.num(''), null); assert.equal(C.num(' '), null); assert.equal(C.num('8 400,50'), 8400.5);
+});
+
 test('Divers : semaine civile, tri par urgence', () => {
   assert.equal(C.weekEnd('2026-12-14'), '2026-12-20');                           // lundi -> dimanche
   assert.equal(C.weekEnd('2026-12-20'), '2026-12-20');                           // dimanche
