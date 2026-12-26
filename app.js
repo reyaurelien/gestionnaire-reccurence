@@ -1,5 +1,5 @@
 /* Tâches maison — interface (iPhone 13 mini d'abord, MacBook ensuite). */
-const APP_VERSION = '3.0';        // MAJEUR.MINEUR
+const APP_VERSION = '3.1';        // MAJEUR.MINEUR
 const APP_DATE = '2026-12-26';    // date de mise en ligne, aaaa-mm-jj
 const API_MIN = 3;                // version minimale du script
 
@@ -444,13 +444,14 @@ const API_MIN = 3;                // version minimale du script
       const m = money(t);
       const meta = t.mode === 'prestataire' ? (m.retenu ? esc(m.retenu.prestataire) + (m.retenu.numero ? ' · devis n° ' + esc(m.retenu.numero) : '') : 'Avec un prestataire')
         : 'Fait maison · ' + m.el.length + ' élément' + (m.el.length > 1 ? 's' : '');
-      const left = t.mode === 'prestataire' && m.retenu && m.retenu.acompte_paye_le && !m.retenu.solde_paye_le ? 'Acompte payé · ' + eur(m.paye) + ' / ' + eur(m.total) : 'Payé ' + eur(m.paye) + ' / ' + eur(m.total);
-      return '<button class="card proj" data-a="travail" data-id="' + t.id + '"><div class="cat">' + meta + '</div><div class="name">' + esc(t.nom) + '</div>' + bar(m.paye, m.total) +
+      const metaEl = t.mode === 'prestataire' && m.el.length ? ' · + ' + m.el.length + ' achat' + (m.el.length > 1 ? 's' : '') : '';
+      const left = t.mode === 'prestataire' && !m.el.length && m.retenu && m.retenu.acompte_paye_le && !m.retenu.solde_paye_le ? 'Acompte payé · ' + eur(m.paye) + ' / ' + eur(m.total) : 'Payé ' + eur(m.paye) + ' / ' + eur(m.total);
+      return '<button class="card proj" data-a="travail" data-id="' + t.id + '"><div class="cat">' + meta + metaEl + '</div><div class="name">' + esc(t.nom) + '</div>' + bar(m.paye, m.total) +
         '<div class="meta"><span>' + left + '</span><span class="rest">Reste ' + eur(m.reste) + '</span></div></button>';
     }).join('');
     const rows = (arr, sub, right) => '<section class="card group">' + arr.map(t => '<button class="row two" data-a="travail" data-id="' + t.id + '"><span class="t">' + esc(t.nom) + '<small>' + sub(t) + '</small></span><span class="s">' + right(t) + '</span></button>').join('') + '</section>';
     if (g.a_venir.length) h += '<h3 class="label grp">À venir · ' + g.a_venir.length + '</h3>' + rows(g.a_venir.sort(byOrd),
-      t => { const m = money(t); return lbl(STATUTS, t.statut || 'idee') + (m.dv.length ? ' · ' + m.dv.length + ' devis' : ''); },
+      t => { const m = money(t); return lbl(STATUTS, t.statut || 'idee') + (m.dv.length ? ' · ' + m.dv.length + ' devis' : '') + (m.el.length ? ' · ' + m.el.length + ' élément' + (m.el.length > 1 ? 's' : '') : ''); },
       t => { const m = money(t); return m.estimation !== null ? '≈ ' + eur(m.estimation) : '—'; });
     if (g.realise.length) h += '<h3 class="label grp">Réalisés · ' + g.realise.length + '</h3>' + rows(g.realise.sort((a, b) => (b.date_fin || '') < (a.date_fin || '') ? -1 : 1),
       t => t.date_fin ? 'Terminé en ' + C.MOIS[Number(t.date_fin.slice(5, 7)) - 1] + ' ' + t.date_fin.slice(0, 4) : 'Terminé',
@@ -477,6 +478,15 @@ const API_MIN = 3;                // version minimale du script
     if (/@/.test(c)) return '<a href="mailto:' + esc(c) + '">' + esc(c) + '</a>';
     return esc(c);
   }
+  // Liste des éléments : prévus (à venir), achats à ta charge (prestataire) ou éléments (fait maison)
+  function elementsSection(t, m, grp, titre, vide) {
+    const els = m.el.slice().sort(byOrder), nPaid = els.filter(e => String(e.paye) === 'true').length;
+    return '<section class="card group"><h2>' + titre + ' · ' + els.length + '<small>' + (els.length ? eur(m.elTotal) + ' · ' + nPaid + ' payé' + (nPaid > 1 ? 's' : '') : '') + '</small></h2>' +
+      (els.length ? '' : vide ? '<p class="small" style="padding:4px 0 10px;margin:0">' + vide + '</p>' : '') +
+      els.map(e => { const on = String(e.paye) === 'true'; return '<div class="row two pay">' + circle(on, 'elpaye', e.id, (on ? 'Payé : ' : 'Marquer comme payé : ') + e.libelle) +
+        '<button class="t elbtn" data-a="edit" data-table="Elements" data-id="' + e.id + '">' + esc(e.libelle) + (e.note ? '<small>' + esc(e.note) + '</small>' : '') + '</button><span class="s' + (on ? ' paid' : '') + '">' + eur(C.num(e.montant)) + '</span></div>'; }).join('') +
+      (grp !== 'realise' ? '<button class="row add" data-a="newelem" data-id="' + t.id + '">' + tab('plus') + 'Ajouter un élément</button>' : '') + '</section>';
+  }
   function vTravail(id) {
     const t = S.data.travaux.find(x => x.id === id);
     if (!t) return header('Projet', true) + '<main><p class="empty">Projet introuvable.</p></main>';
@@ -490,29 +500,32 @@ const API_MIN = 3;                // version minimale du script
     let barHtml = '';
     if (grp === 'a_venir' || grp === 'abandonne') {
       // Projet pas encore lancé : devis consultés
-      h += '<section class="card sec"><div class="totals"><div><span class="small">Estimation</span><b>' + eur(m.estimation) + '</b></div><div><span class="small">Devis</span><b>' + m.dv.length + '</b></div><div></div></div>' + budgetLine(Object.assign({}, m, { total: null })) + '</section>';
+      h += '<section class="card sec"><div class="totals"><div><span class="small">Estimation</span><b>' + eur(m.estimation) + '</b></div><div><span class="small">Devis</span><b>' + m.dv.length + '</b></div><div><span class="small">Éléments</span><b>' + m.el.length + '</b></div></div>' +
+        '<div class="small">' + (m.budget !== null ? 'Budget estimé saisi' : m.dv.length || m.el.length ? 'Devis le moins cher + éléments prévus' : 'Ajoute un budget, des devis ou des éléments') + '</div></section>';
       const recus = m.dv.map(d => C.num(d.montant)).filter(x => x !== null && x > 0), ref = recus.length ? Math.min.apply(null, recus) : null;
       h += '<section class="card group"><h2>Devis consultés<small>' + m.dv.length + '</small></h2>' +
         (m.dv.length ? m.dv.slice().sort((a, b) => (C.num(a.montant) ?? Infinity) - (C.num(b.montant) ?? Infinity)).map(d => devisRow(d, ref)).join('') : '<p class="small" style="padding:4px 0 10px;margin:0">Aucun devis. Ajoute ceux que vous demandez, ou lance directement le projet en fait maison.</p>') +
         '<button class="row add" data-a="newdevis" data-id="' + t.id + '">' + tab('plus') + 'Ajouter un devis</button></section>';
+      h += elementsSection(t, m, grp, 'Éléments prévus', 'Matériel ou achats à prévoir (vasque, peinture…). Ils seront repris au lancement, avec ou sans prestataire.');
       barHtml = grp === 'a_venir' ? '<button class="btn big" data-a="edit" data-table="Travaux" data-id="' + t.id + '">Modifier</button><button class="btn primary big" style="flex:1" data-a="lancer" data-id="' + t.id + '">Lancer le projet</button>'
         : '<button class="btn primary big" style="flex:1" data-a="edit" data-table="Travaux" data-id="' + t.id + '">Modifier</button>';
     } else if (t.mode === 'prestataire' || m.retenu) {
       const r = m.retenu;
       h += '<section class="card sec">' + trioHtml(m.total, m.paye, m.reste) + bar(m.paye, m.total) + budgetLine(m) + '</section>';
       if (r) {
-        h += '<section class="card sec"><h3>Devis retenu</h3><div class="line-b"><b>' + esc(r.prestataire) + '</b><b>' + eur(m.total) + '</b></div>' +
+        h += '<section class="card sec"><h3>Devis retenu</h3><div class="line-b"><b>' + esc(r.prestataire) + '</b><b>' + eur(m.devisTotal) + '</b></div>' +
           '<div class="small">' + (r.numero ? 'Devis n° ' + esc(r.numero) : 'Devis sans numéro') + (r.date_reception ? ' du ' + C.fmtDateLong(r.date_reception) : '') + ' · TTC</div>' +
           '<div class="links">' + [contactLink(r.contact), pdfLink(r)].filter(Boolean).join('') + '<button class="linkbtn" data-a="edit" data-table="Devis" data-id="' + r.id + '">Modifier le devis</button></div></section>';
-        const pctA = m.total ? Math.round(m.acompte / m.total * 100) : 0;
+        const pctA = m.devisTotal ? Math.round(m.acompte / m.devisTotal * 100) : 0;
         h += '<section class="card group"><h2>Paiements</h2>' +
           (m.acompte > 0 ? '<div class="row two pay">' + circle(!!r.acompte_paye_le, 'acpaye', r.id, r.acompte_paye_le ? 'Acompte payé' : 'Marquer l’acompte comme payé') +
             '<span class="t">Acompte ' + pctA + ' %<small>' + (r.acompte_paye_le ? 'Payé le ' + C.fmtDateLong(r.acompte_paye_le) : 'À payer au lancement') + '</small></span><span class="s' + (r.acompte_paye_le ? ' paid' : '') + '">' + eur(m.acompte) + '</span></div>' : '') +
           '<div class="row two pay">' + circle(!!r.solde_paye_le, 'soldepaye', r.id, r.solde_paye_le ? 'Solde payé' : 'Marquer le solde comme payé') +
             '<span class="t">' + (m.acompte > 0 ? 'Solde' : 'Paiement') + '<small>' + (r.solde_paye_le ? 'Payé le ' + C.fmtDateLong(r.solde_paye_le) : m.acompte > 0 ? 'Calculé : devis − acompte · à la fin du chantier' : 'À la fin du chantier') + '</small></span><span class="s' + (r.solde_paye_le ? ' paid' : '') + '">' + eur(m.solde) + '</span></div></section>';
+        if (m.el.length || grp !== 'realise') h += elementsSection(t, m, grp, 'Achats à ta charge', 'Ce que tu achètes toi-même en plus du devis (vasque, meuble…).');
         const autres = m.dv.filter(d => d.id !== r.id);
-        if (autres.length) h += '<section class="card group"><h2>Autres devis consultés<small>' + autres.length + '</small></h2>' + autres.map(d => devisRow(d, m.total)).join('') + '</section>';
-      } else h += '<p class="empty">Aucun devis retenu.</p>';
+        if (autres.length) h += '<section class="card group"><h2>Autres devis consultés<small>' + autres.length + '</small></h2>' + autres.map(d => devisRow(d, m.devisTotal)).join('') + '</section>';
+      } else { h += '<p class="empty">Aucun devis retenu.</p>'; h += elementsSection(t, m, grp, 'Achats à ta charge'); }
       const fini = r && r.solde_paye_le;
       barHtml = '<button class="btn big" data-a="edit" data-table="Travaux" data-id="' + t.id + '">Modifier</button>' +
         (grp === 'realise' ? '' : fini ? '<button class="btn primary big" style="flex:1" data-a="terminer" data-id="' + t.id + '">Projet terminé</button>'
@@ -521,11 +534,8 @@ const API_MIN = 3;                // version minimale du script
     } else {
       // Fait maison : éléments
       h += '<section class="card sec">' + trioHtml(m.total, m.paye, m.reste) + bar(m.paye, m.total) + budgetLine(m) + '</section>';
-      const els = m.el.slice().sort(byOrder), nPaid = els.filter(e => String(e.paye) === 'true').length;
-      h += '<section class="card group"><h2>Éléments · ' + els.length + '<small>' + nPaid + ' payé' + (nPaid > 1 ? 's' : '') + '</small></h2>' +
-        els.map(e => { const on = String(e.paye) === 'true'; return '<div class="row two pay">' + circle(on, 'elpaye', e.id, (on ? 'Payé : ' : 'Marquer comme payé : ') + e.libelle) +
-          '<button class="t elbtn" data-a="edit" data-table="Elements" data-id="' + e.id + '">' + esc(e.libelle) + (e.note ? '<small>' + esc(e.note) + '</small>' : '') + '</button><span class="s' + (on ? ' paid' : '') + '">' + eur(C.num(e.montant)) + '</span></div>'; }).join('') +
-        (grp !== 'realise' ? '<button class="row add" data-a="newelem" data-id="' + t.id + '">' + tab('plus') + 'Ajouter un élément</button>' : '') + '</section>';
+      h += elementsSection(t, m, grp, 'Éléments', 'Ajoute les achats et matériaux du projet.');
+      const els = m.el, nPaid = els.filter(e => String(e.paye) === 'true').length;
       const allPaid = els.length && nPaid === els.length;
       if (grp !== 'realise' && allPaid) h += '<button class="btn outline big" data-a="terminer" data-id="' + t.id + '">Tout est payé : marquer le projet terminé</button>';
       barHtml = '<button class="btn big" data-a="edit" data-table="Travaux" data-id="' + t.id + '">Modifier</button>' +
@@ -542,7 +552,7 @@ const API_MIN = 3;                // version minimale du script
     let h = '<div><div class="small">Lancer le projet</div><h2>' + esc(t.nom) + '</h2></div>' +
       '<div class="seg"><button type="button" class="' + (sh.mode === 'prestataire' ? 'on' : '') + '" data-a="lmode" data-v="prestataire">Avec un prestataire</button><button type="button" class="' + (sh.mode === 'maison' ? 'on' : '') + '" data-a="lmode" data-v="maison">Fait maison</button></div>';
     if (sh.mode === 'maison') {
-      h += '<p class="small" style="margin:0">Pas de devis : tu ajouteras les éléments (achats, matériaux) dans la fiche du projet.</p>';
+      h += '<p class="small" style="margin:0">' + (m.el.length ? 'Pas de devis : les ' + m.el.length + ' élément' + (m.el.length > 1 ? 's' : '') + ' déjà saisi' + (m.el.length > 1 ? 's' : '') + ' (' + eur(m.elTotal) + ') sont repris.' : 'Pas de devis : tu ajouteras les éléments (achats, matériaux) dans la fiche du projet.') + '</p>';
     } else if (!cands.length) {
       h += '<p class="small" style="margin:0">Aucun devis reçu avec un montant. Ajoute d’abord le devis du prestataire.</p><button type="button" class="btn outline big" data-a="newdevis" data-id="' + t.id + '">Ajouter un devis</button>';
     } else {
@@ -552,7 +562,7 @@ const API_MIN = 3;                // version minimale du script
         '<button type="button" class="choice' + (d.id === sel.id ? ' on' : '') + '" data-a="ldevis" data-v="' + d.id + '"><span class="t">' + esc(d.prestataire) + '<small>' + (d.date_reception ? 'Reçu le ' + C.fmtDate(d.date_reception) : lbl(DSTATUT, d.statut)) + '</small></span><b>' + eur(C.num(d.montant)) + '</b></button>').join('') + '</fieldset>' +
         '<label class="field">Numéro du devis<input class="inp" id="l_num" value="' + esc(sh.numero ?? sel.numero ?? '') + '"></label>' +
         '<div class="field">Acompte demandé<div class="inline"><input class="inp" id="l_ac" inputmode="decimal" value="' + esc(sh.acompte) + '" placeholder="0"><div class="seg" style="width:120px;flex:none"><button type="button" class="' + (sh.unit === '%' ? 'on' : '') + '" data-a="lunit" data-v="%">%</button><button type="button" class="' + (sh.unit === '€' ? 'on' : '') + '" data-a="lunit" data-v="€">€</button></div></div>' +
-        '<div class="calc"><span>Acompte <b>' + eur(a || 0) + '</b></span><span>Solde <b>' + eur(mt - (a || 0)) + '</b></span></div><span class="hint">Le solde se calcule tout seul. ' + (cands.length > 1 ? 'Les autres devis passent en « refusé ».' : '') + '</span></div>';
+        '<div class="calc"><span>Acompte <b>' + eur(a || 0) + '</b></span><span>Solde <b>' + eur(mt - (a || 0)) + '</b></span></div><span class="hint">Le solde se calcule tout seul. ' + (cands.length > 1 ? 'Les autres devis passent en « refusé ». ' : '') + (m.el.length ? 'Les éléments déjà saisis restent, comme achats à ta charge (' + eur(m.elTotal) + ').' : '') + '</span></div>';
     }
     h += '<div class="inline"><button type="button" class="btn big" data-a="closesheet">Annuler</button><button type="button" class="btn primary big" style="flex:1" data-a="dolancer"' + (sh.mode === 'prestataire' && !cands.length ? ' disabled' : '') + '>Lancer le projet</button></div>';
     return h;

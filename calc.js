@@ -300,25 +300,30 @@
     const dv = devis.filter(d => d.id_travail === t.id);
     const el = elements.filter(e => e.id_travail === t.id);
     const budget = num(t.budget);
-    const res = { dv: dv, el: el, budget: budget, total: null, paye: 0, reste: null, retenu: null, acompte: null, solde: null, estimation: null };
+    const elTotal = el.reduce((s, e) => s + (num(e.montant) || 0), 0);
+    const elPaye = el.filter(e => String(e.paye) === 'true').reduce((s, e) => s + (num(e.montant) || 0), 0);
+    const res = { dv: dv, el: el, budget: budget, total: null, paye: 0, reste: null, retenu: null, acompte: null, solde: null, estimation: null,
+      devisTotal: null, elTotal: elTotal, elPaye: elPaye };
     const started = A_VENIR.indexOf(t.statut || 'idee') < 0 && t.statut !== 'abandonne';
     if (t.mode === 'prestataire' || (!t.mode && dv.some(d => d.statut === 'retenu'))) {
       const r = dv.find(d => d.statut === 'retenu') || null;
       res.retenu = r;
       if (r) {
         const m = num(r.montant) || 0, a = Math.min(m, num(r.acompte) || 0);
-        res.total = m; res.acompte = a; res.solde = m - a;
+        res.devisTotal = m; res.acompte = a; res.solde = m - a;
         if (r.acompte_paye_le || r.solde_paye_le) res.paye = (r.acompte_paye_le ? a : 0) + (r.solde_paye_le ? m - a : 0);
         else res.paye = Math.min(m, num(r.montant_paye) || 0);       // données de la 2.0 : montant payé cumulé
       }
+      // Achats à ta charge (éléments) en plus du devis
+      if (r || el.length) { res.total = (res.devisTotal || 0) + elTotal; res.paye += elPaye; }
     } else if (t.mode === 'maison' || el.length) {
-      res.total = el.reduce((s, e) => s + (num(e.montant) || 0), 0);
-      res.paye = el.filter(e => String(e.paye) === 'true').reduce((s, e) => s + (num(e.montant) || 0), 0);
+      res.total = elTotal; res.paye = elPaye;
     }
     if (res.total !== null) res.reste = Math.max(0, res.total - res.paye);
     if (!started) {
       const recus = dv.map(d => num(d.montant)).filter(x => x !== null && x > 0);
-      res.estimation = budget !== null ? budget : recus.length ? Math.min.apply(null, recus) : null;
+      // Budget s'il est saisi, sinon devis le moins cher + éléments prévus
+      res.estimation = budget !== null ? budget : recus.length || el.length ? (recus.length ? Math.min.apply(null, recus) : 0) + elTotal : null;
     }
     return res;
   }

@@ -171,7 +171,7 @@ test('11. Tâche à dater (ni historique ni date de référence)', () => {
   assert.equal(st.time.due, '2028-10-03');                                       // le retard ne décale pas le calendrier
 });
 
-test('12. Travaux : fait maison, prestataire, acompte et solde', () => {
+test('12. Travaux : fait maison, prestataire, acompte, solde et éléments', () => {
   const el = [{ id_travail: 'w1', montant: '100', paye: 'true' }, { id_travail: 'w1', montant: '500', paye: 'true' }, { id_travail: 'w1', montant: '850', paye: '' }, { id_travail: 'w9', montant: '999', paye: 'true' }];
   let m = C.travailMoney({ id: 'w1', statut: 'en_cours', mode: 'maison', budget: '1500' }, [], el);
   assert.equal(m.total, 1450); assert.equal(m.paye, 600); assert.equal(m.reste, 850); assert.equal(m.budget, 1500);
@@ -187,6 +187,13 @@ test('12. Travaux : fait maison, prestataire, acompte et solde', () => {
   // À venir : budget, sinon devis le moins cher
   assert.equal(C.travailMoney({ id: 'w4', statut: 'devis' }, [{ id_travail: 'w4', montant: '4200' }, { id_travail: 'w4', montant: '3900' }], []).estimation, 3900);
   assert.equal(C.travailMoney({ id: 'w4', statut: 'devis', budget: '4000' }, [{ id_travail: 'w4', montant: '3900' }], []).estimation, 4000);
+  // Éléments prévus avant le lancement, puis conservés avec un prestataire
+  const elp = [{ id_travail: 'w5', montant: '450', paye: 'true' }, { id_travail: 'w5', montant: '120', paye: 'false' }];
+  assert.equal(C.travailMoney({ id: 'w5', statut: 'idee' }, [], elp).estimation, 570);
+  assert.equal(C.travailMoney({ id: 'w5', statut: 'devis' }, [{ id_travail: 'w5', montant: '2000' }], elp).estimation, 2570);
+  assert.equal(C.travailMoney({ id: 'w5', statut: 'devis', budget: '3000' }, [], elp).estimation, 3000);
+  m = C.travailMoney({ id: 'w5', statut: 'en_cours', mode: 'prestataire' }, [{ id_travail: 'w5', statut: 'retenu', montant: '2000', acompte: '600', acompte_paye_le: '2027-01-05' }], elp);
+  assert.equal(m.devisTotal, 2000); assert.equal(m.total, 2570); assert.equal(m.paye, 1050); assert.equal(m.reste, 1520); assert.equal(m.solde, 1400);
   assert.equal(C.acompteEuros('3900', '30', '%'), 1170); assert.equal(C.acompteEuros('3900', '500', '€'), 500); assert.equal(C.acompteEuros('3900', '5000', '€'), 3900);
   assert.equal(C.travailGroupe({ statut: 'decide' }), 'a_venir'); assert.equal(C.travailGroupe({ statut: 'termine' }), 'realise');
 });

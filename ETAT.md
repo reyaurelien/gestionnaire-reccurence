@@ -20,12 +20,12 @@ Application de suivi des tâches récurrentes de la maison. Une jauge par tâche
 ## Travaux (3.0)
 - **Travaux** : id, nom, zone, description, statut (idee / devis / decide / en_cours / termine / abandonne), priorite, budget (facultatif), montant_final (inutilisé depuis la 3.0), date_souhaitee, date_debut, date_fin, notes, ordre, active, **mode** (prestataire / maison).
 - **Devis** : id, id_travail, prestataire, contact, date_demande, date_reception, montant, statut (demande / recu / retenu / refuse), montant_paye (ancien, lu si aucun paiement daté), lien, notes, **numero, acompte, acompte_paye_le, solde_paye_le, fichier_id**.
-- **Elements** (projets fait maison) : id, id_travail, libelle, montant, paye (true / false), note, ordre.
+- **Elements** : id, id_travail, libelle, montant, paye (true / false), note, ordre. Saisissables à tout stade : « Éléments prévus » avant le lancement, « Achats à ta charge » avec un prestataire, « Éléments » en fait maison. Le lancement les garde tels quels.
 - Groupes : **En cours** (lancé), **À venir** (idée, devis en cours, décidé), **Réalisés** (terminé), puis abandonnés et archivés.
 - **Lancer le projet** (action `lancer`) : « Avec un prestataire » = un devis retenu avec son numéro et son acompte (en % ou en €, converti en € à l'enregistrement), les autres devis passent en « refusé » ; « Fait maison » = pas de devis, des éléments. Le projet passe en cours, daté du jour.
-- Prestataire : total = devis retenu ; solde = devis − acompte ; payé = acompte si `acompte_paye_le` + solde si `solde_paye_le`. Pas de versement intermédiaire.
+- Prestataire : total = devis retenu + éléments ; solde = devis − acompte ; payé = acompte si `acompte_paye_le` + solde si `solde_paye_le` + éléments cochés. Pas de versement intermédiaire.
 - Fait maison : total = somme des éléments ; payé = éléments cochés.
-- À venir : estimation = budget, sinon le devis le moins cher.
+- À venir : estimation = budget s'il est saisi, sinon devis le moins cher + éléments prévus.
 - Totaux de l'onglet : chantiers en cours (total, payé, reste) et « Réalisé en <année> » (payé des projets terminés dans l'année). Montants en € TTC.
 - **PDF des devis** : PDF seulement, 10 Mo au plus. Envoyé directement à l'enregistrement du devis (action `joindre_pdf`, pas de file d'attente hors ligne), dans le dossier « Gestionnaire – Devis ». Remplacer ou retirer un PDF, supprimer un devis ou un projet met l'ancien PDF à la corbeille du Drive (récupérable 30 jours). Les fichiers sont privés : partager le dossier avec ta femme uniquement, jamais « toute personne disposant du lien » (nom et adresse sur les devis).
 
@@ -80,3 +80,4 @@ Lancer `node tests/tests.js` (Node 18 ou plus récent) depuis la racine du dép�
 | 2.0 | 23/12/2026 | Onglet Travaux (5e entrée du menu) : projets par statut avec budget, engagé et jauge « Payé / engagé » ; fiche projet avec devis triés par montant, écart au budget, contacts et liens vers les PDF. Deux nouveaux onglets dans le Sheets (Travaux, Devis). Script 2 requis (`API_MIN` 2). |
 | 2.1 | 23/12/2026 | Correctif : la synchronisation en arrière-plan redessinait l'écran et effaçait la saisie en cours (au retour dans l'appli après être allé copier un numéro ou un lien, par exemple). Elle ne touche plus l'écran pendant une saisie. Script 2. |
 | 3.0 | 26/12/2026 | Travaux refaits : groupes En cours / À venir / Réalisés, lancement d'un projet « Avec un prestataire » (devis retenu, numéro, acompte et solde automatiques) ou « Fait maison » (éléments cochés une fois payés), PDF des devis envoyés dans le Drive. Nouvel onglet Elements et nouvelles colonnes, créés par le script. Script 3 requis (`API_MIN` 3), nouvelles autorisations (`appsscript.json`). |
+| 3.1 | 26/12/2026 | Éléments saisissables avant le lancement (« Éléments prévus », comptés dans l'estimation) et conservés avec un prestataire (« Achats à ta charge », ajoutés au total et au payé). Script 3 inchangé. |
