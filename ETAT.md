@@ -1,13 +1,15 @@
-# Tâches maison — état du projet
+# Gestionnaire — état du projet
 
 Application de suivi des tâches récurrentes de la maison. Une jauge par tâche se remplit jusqu'à l'échéance : une date, un compteur (km, heures) ou le premier des deux atteint.
 
 ## Architecture
-- **Google Sheets** = base de données : onglets Categories, Compteurs, Releves, Taches, Historique, Parametres, et depuis la 2.0 Travaux et Devis. Toutes les cellules sont en texte brut.
+- **Google Sheets** = base de données : onglets Categories, Compteurs, Releves, Taches, Historique, Parametres, Travaux et Devis (2.0), Elements (3.0). Le script crée lui-même les onglets Travaux, Devis et Elements et les colonnes qui leur manquent (ajoutées en fin de ligne d'en-tête). Toutes les cellules sont en texte brut.
 - **Apps Script** (`Code.gs`) = API JSON, déployée en application web.
   - Tout passe en POST (corps text/plain en JSON) : la lecture (`tout`) comme les écritures. Le jeton n'apparaît donc jamais dans une URL. Les écritures sont protégées par LockService.
   - GET ne sert que de test de vie : il ne renvoie aucune donnée.
   - Le jeton est une propriété du script (`JETON`), jamais rangée dans le classeur.
+  - Autorisations limitées par `appsscript.json` : ce classeur seulement (`spreadsheets.currentonly`), les fichiers Drive créés par l'appli seulement (`drive.file`), et les appels à l'API Drive (`script.external_request`). Le script ne voit aucun autre fichier du Drive.
+  - Propriété `DOSSIER_DEVIS_ID` : créée par le script au premier PDF (dossier « Gestionnaire – Devis » à la racine du Drive). S'il est supprimé, un nouveau dossier est créé.
 - **Classeur de départ** : `Taches maison.xlsx`, à importer dans le Google Sheets (Fichier › Importer › Remplacer la feuille de calcul). Il contient les 6 onglets en texte brut, 8 catégories et 34 tâches, sans date de référence : elles sont toutes « à dater ».
 - **Site** (`index.html`, `style.css`, `calc.js`, `app.js`) sur GitHub Pages.
   - Les calculs se font dans `calc.js`, côté site.
@@ -15,11 +17,17 @@ Application de suivi des tâches récurrentes de la maison. Une jauge par tâche
   - Chaque saisie a un identifiant créé par le site : une requête rejouée ne crée pas de doublon.
 - L'adresse du script et le jeton se saisissent dans Réglages et restent sur chaque appareil. Ils ne sont jamais dans le dépôt, qui est public.
 
-## Travaux (depuis la 2.0)
-- **Travaux** : id, nom, zone, description, statut (idee / devis / decide / en_cours / termine / abandonne), priorite (haute / moyenne / basse), budget, montant_final, date_souhaitee, date_debut, date_fin, notes, ordre, active.
-- **Devis** : id, id_travail, prestataire, contact, date_demande, date_reception, montant, statut (demande / recu / retenu / refuse), montant_paye, lien, notes.
-- Montants en euros TTC uniquement. Engagé = somme des devis retenus ; plusieurs devis peuvent être retenus (un par corps de métier). Payé = somme des `montant_paye` des devis retenus (acomptes cumulés, pas de détail par acompte).
-- Totaux de l'onglet : budget prévu, engagé et payé, hors projets abandonnés et archivés. Aucun lien avec les tâches récurrentes.
+## Travaux (3.0)
+- **Travaux** : id, nom, zone, description, statut (idee / devis / decide / en_cours / termine / abandonne), priorite, budget (facultatif), montant_final (inutilisé depuis la 3.0), date_souhaitee, date_debut, date_fin, notes, ordre, active, **mode** (prestataire / maison).
+- **Devis** : id, id_travail, prestataire, contact, date_demande, date_reception, montant, statut (demande / recu / retenu / refuse), montant_paye (ancien, lu si aucun paiement daté), lien, notes, **numero, acompte, acompte_paye_le, solde_paye_le, fichier_id**.
+- **Elements** (projets fait maison) : id, id_travail, libelle, montant, paye (true / false), note, ordre.
+- Groupes : **En cours** (lancé), **À venir** (idée, devis en cours, décidé), **Réalisés** (terminé), puis abandonnés et archivés.
+- **Lancer le projet** (action `lancer`) : « Avec un prestataire » = un devis retenu avec son numéro et son acompte (en % ou en €, converti en € à l'enregistrement), les autres devis passent en « refusé » ; « Fait maison » = pas de devis, des éléments. Le projet passe en cours, daté du jour.
+- Prestataire : total = devis retenu ; solde = devis − acompte ; payé = acompte si `acompte_paye_le` + solde si `solde_paye_le`. Pas de versement intermédiaire.
+- Fait maison : total = somme des éléments ; payé = éléments cochés.
+- À venir : estimation = budget, sinon le devis le moins cher.
+- Totaux de l'onglet : chantiers en cours (total, payé, reste) et « Réalisé en <année> » (payé des projets terminés dans l'année). Montants en € TTC.
+- **PDF des devis** : PDF seulement, 10 Mo au plus. Envoyé directement à l'enregistrement du devis (action `joindre_pdf`, pas de file d'attente hors ligne), dans le dossier « Gestionnaire – Devis ». Remplacer ou retirer un PDF, supprimer un devis ou un projet met l'ancien PDF à la corbeille du Drive (récupérable 30 jours). Les fichiers sont privés : partager le dossier avec ta femme uniquement, jamais « toute personne disposant du lien » (nom et adresse sur les devis).
 
 ## Règles de calcul
 - **Depuis la réalisation** : échéance = réalisation + intervalle.
@@ -41,12 +49,13 @@ Application de suivi des tâches récurrentes de la maison. Une jauge par tâche
 Voir la section « Mise en place » de la livraison 1.0, ou ci-dessous pour les mises à jour :
 - **Script modifié** : Déployer › Gérer les déploiements › crayon › Version « Nouvelle version » › Déployer. L'URL reste la même.
 - **Site modifié** : remplacer les fichiers dans le dépôt GitHub, puis attendre 1 à 2 minutes.
-- **Avant tout changement de structure du Sheets** : Fichier › Créer une copie. Le script ne demande que l'accès à ce classeur (`@OnlyCurrentDoc`), pas à Google Drive.
+- **Avant tout changement de structure du Sheets** : Fichier › Créer une copie.
+- **Fichier `appsscript.json`** : visible dans l'éditeur après Paramètres du projet › « Afficher le fichier manifeste appsscript.json dans l'éditeur ». Tout ajout d'autorisation impose une nouvelle validation lors du déploiement.
 - **Changer le jeton** : modifier la propriété `JETON` du script, puis le saisir de nouveau dans les Réglages de chaque appareil. Pas besoin de redéployer.
 - **Premier test de chaque livraison** : « Réglages affiche Version X.Y », sur iPhone et sur Mac. Si l'ancienne version s'affiche : fermer complètement l'app et la rouvrir (iPhone), ou Cmd+Maj+R (Mac).
 
 ## Tests
-Lancer `node tests/tests.js` (Node 18 ou plus récent) depuis la racine du dépôt. Les tests couvrent les 9 cas obligatoires, plus le report, les tâches à dater, la semaine civile et le tri.
+Lancer `node tests/tests.js` (Node 18 ou plus récent) depuis la racine du dépôt. Les tests couvrent les 9 cas obligatoires, plus le report, les tâches à dater, les montants des travaux, la semaine civile et le tri. Les actions du script (lancement, PDF, création automatique des colonnes, suppression en cascade) sont vérifiées sur un banc d'essai qui exécute `Code.gs` avec un faux Sheets et un faux Drive.
 
 ## Limites connues
 - Pas de service worker. `index.html` charge `style.css`, `calc.js` et `app.js` avec une revalidation à chaque ouverture (`cache: 'no-cache'` : réponse 304 si rien n'a changé), et se replie sur le cache du navigateur hors ligne. Seul `index.html` peut rester en cache quelques minutes après un changement.
@@ -70,3 +79,4 @@ Lancer `node tests/tests.js` (Node 18 ou plus récent) depuis la racine du dép�
 | 1.8 | 23/12/2026 | Onglet Catégories en accordéon : les catégories sont repliées, avec leur résumé (tâches, en retard, cette semaine, à dater) ; une seule s'ouvre à la fois et le choix est mémorisé sur l'appareil. Script 1. |
 | 2.0 | 23/12/2026 | Onglet Travaux (5e entrée du menu) : projets par statut avec budget, engagé et jauge « Payé / engagé » ; fiche projet avec devis triés par montant, écart au budget, contacts et liens vers les PDF. Deux nouveaux onglets dans le Sheets (Travaux, Devis). Script 2 requis (`API_MIN` 2). |
 | 2.1 | 23/12/2026 | Correctif : la synchronisation en arrière-plan redessinait l'écran et effaçait la saisie en cours (au retour dans l'appli après être allé copier un numéro ou un lien, par exemple). Elle ne touche plus l'écran pendant une saisie. Script 2. |
+| 3.0 | 26/12/2026 | Travaux refaits : groupes En cours / À venir / Réalisés, lancement d'un projet « Avec un prestataire » (devis retenu, numéro, acompte et solde automatiques) ou « Fait maison » (éléments cochés une fois payés), PDF des devis envoyés dans le Drive. Nouvel onglet Elements et nouvelles colonnes, créés par le script. Script 3 requis (`API_MIN` 3), nouvelles autorisations (`appsscript.json`). |

@@ -133,3 +133,34 @@ body.kb .tabbar{display:none}
 .row.devis .t small,.row.devis .s small{font-size:13px;color:var(--ink2);font-weight:400;display:block}
 .row.devis .s{max-width:none;color:var(--ink);font-size:15px}
 .row.devis .s.ret{color:var(--app);font-weight:600}
+/* Travaux 3.0 */
+.grp{margin:8px 2px -4px}
+.paid{color:var(--app)}
+.meta .rest{font-weight:600;color:var(--ink)}
+.proj-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.proj-head .title{flex:1;min-width:0}
+.pill{flex:none;margin-top:4px;padding:4px 10px;border-radius:999px;background:var(--line2);color:var(--ink2);font-size:13px;font-weight:600}
+.pill.on{background:#E1F1EC;color:var(--app)}
+.row.two{padding:8px 0}
+.row.two .t{display:flex;flex-direction:column;gap:2px;white-space:normal}
+.row.two .t small{font-size:13px;color:var(--ink2);font-weight:400}
+.row.two .s{max-width:none;color:var(--ink);font-size:15px}
+.row.two .s.paid{color:var(--app);font-weight:600}
+.row.add{color:var(--primary);font-weight:600;gap:8px}
+.row.add svg{flex:none}
+.row.pay{gap:12px}
+.elbtn{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;min-height:44px;justify-content:center}
+.tick{flex:none;width:44px;height:44px;margin:0 -8px 0 -10px;border:0;background:none;display:flex;align-items:center;justify-content:center;padding:0}
+.tick span{width:24px;height:24px;border-radius:50%;border:2px solid #B8C2CC;display:flex;align-items:center;justify-content:center;color:#fff}
+.tick.on span{background:var(--app);border-color:var(--app)}
+.line-b{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.links{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
+.links a,.linkbtn{color:var(--primary);font-size:15px;font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.linkbtn{border:0;background:none;padding:0}
+.choice{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;margin-bottom:8px;padding:8px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;text-align:left;font:inherit;color:inherit}
+.choice .t{flex:1;display:flex;flex-direction:column;gap:2px}
+.choice .t small{font-size:13px;color:var(--ink2)}
+.choice.on{border-color:var(--app);background:#F1F8F5}
+.calc{display:flex;justify-content:space-between;margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--line2);font-size:14px}
+.filebtn{display:flex;align-items:center;justify-content:center;cursor:pointer}
+.btn:disabled{opacity:.6}

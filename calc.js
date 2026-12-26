@@ -291,8 +291,52 @@
     return cands[0] || addDays(today, 30);                   // « premier atteint » : la plus proche des deux
   }
 
+  // ---------- Travaux : total, payé, reste ----------
+  // Fait maison : total = somme des éléments, payé = éléments cochés.
+  // Prestataire : total = devis retenu ; payé = acompte (si payé) + solde (si payé), solde = devis − acompte.
+  // À venir : estimation = budget, sinon le devis le moins cher reçu.
+  const A_VENIR = ['idee', 'devis', 'decide'];
+  function travailMoney(t, devis, elements) {
+    const dv = devis.filter(d => d.id_travail === t.id);
+    const el = elements.filter(e => e.id_travail === t.id);
+    const budget = num(t.budget);
+    const res = { dv: dv, el: el, budget: budget, total: null, paye: 0, reste: null, retenu: null, acompte: null, solde: null, estimation: null };
+    const started = A_VENIR.indexOf(t.statut || 'idee') < 0 && t.statut !== 'abandonne';
+    if (t.mode === 'prestataire' || (!t.mode && dv.some(d => d.statut === 'retenu'))) {
+      const r = dv.find(d => d.statut === 'retenu') || null;
+      res.retenu = r;
+      if (r) {
+        const m = num(r.montant) || 0, a = Math.min(m, num(r.acompte) || 0);
+        res.total = m; res.acompte = a; res.solde = m - a;
+        if (r.acompte_paye_le || r.solde_paye_le) res.paye = (r.acompte_paye_le ? a : 0) + (r.solde_paye_le ? m - a : 0);
+        else res.paye = Math.min(m, num(r.montant_paye) || 0);       // données de la 2.0 : montant payé cumulé
+      }
+    } else if (t.mode === 'maison' || el.length) {
+      res.total = el.reduce((s, e) => s + (num(e.montant) || 0), 0);
+      res.paye = el.filter(e => String(e.paye) === 'true').reduce((s, e) => s + (num(e.montant) || 0), 0);
+    }
+    if (res.total !== null) res.reste = Math.max(0, res.total - res.paye);
+    if (!started) {
+      const recus = dv.map(d => num(d.montant)).filter(x => x !== null && x > 0);
+      res.estimation = budget !== null ? budget : recus.length ? Math.min.apply(null, recus) : null;
+    }
+    return res;
+  }
+  function travailGroupe(t) {
+    const s = t.statut || 'idee';
+    return s === 'en_cours' ? 'en_cours' : s === 'termine' ? 'realise' : s === 'abandonne' ? 'abandonne' : 'a_venir';
+  }
+  // Acompte saisi en % ou en € → montant en €, arrondi au centime
+  function acompteEuros(montant, valeur, unite) {
+    const m = num(montant), v = num(valeur);
+    if (m === null || v === null || v < 0) return null;
+    const a = unite === '%' ? m * v / 100 : v;
+    return Math.round(Math.min(a, m) * 100) / 100;
+  }
+
   const api = { dn, iso, addDays, daysBetween, addMonths, addInterval, weekEnd, parseMonths, inSeason, applySeason,
     closestOccurrenceIndex, num, counterSeries, counterStats, contAt, checkReading, taskHistory, gaugeLevel,
-    intervalLabel, fmtNum, fmtDate, fmtDateLong, taskStatus, urgencyCompare, isThisWeek, proposeReport, MOIS };
+    intervalLabel, fmtNum, fmtDate, fmtDateLong, taskStatus, urgencyCompare, isThisWeek, proposeReport, MOIS,
+    travailMoney, travailGroupe, acompteEuros, A_VENIR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Calc = api;
 })(this);

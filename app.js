@@ -1,13 +1,13 @@
 /* Tâches maison — interface (iPhone 13 mini d'abord, MacBook ensuite). */
-const APP_VERSION = '2.1';        // MAJEUR.MINEUR
-const APP_DATE = '2026-12-23';    // date de mise en ligne, aaaa-mm-jj
-const API_MIN = 2;                // version minimale du script
+const APP_VERSION = '3.0';        // MAJEUR.MINEUR
+const APP_DATE = '2026-12-26';    // date de mise en ligne, aaaa-mm-jj
+const API_MIN = 3;                // version minimale du script
 
 (function () {
   'use strict';
   const C = window.Calc;
   const K = { data: 'tm_data', outbox: 'tm_outbox', config: 'tm_config', ui: 'tm_ui' };
-  const EMPTY = { categories: [], compteurs: [], releves: [], taches: [], historique: [], travaux: [], devis: [], parametres: {} };
+  const EMPTY = { categories: [], compteurs: [], releves: [], taches: [], historique: [], travaux: [], devis: [], elements: [], parametres: {} };
   const PARAM_DEF = { seuil_jaune: '50', seuil_orange: '75', seuil_rouge: '90', moyenne_jours: '90', rappel_releve_jours: '30' };
   const PALETTE = ['#C9D7E8', '#D3E4F0', '#D5E3D8', '#DCE3EA', '#DDE8CF', '#E3DDEC', '#EDE0D2', '#D8E6E2', '#E8DCE3', '#E6E1D3'];
 
@@ -47,7 +47,7 @@ const API_MIN = 2;                // version minimale du script
   }
 
   // Pictogrammes Tabler Icons, version outline (licence MIT), trait 2
-  const TABLER = {"home": "<path d=\"M5 12l-2 0l9 -9l9 9l-2 0\" /><path d=\"M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7\" /><path d=\"M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6\" />", "layout-grid": "<path d=\"M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" />", "gauge": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\" /><path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /><path d=\"M13.41 10.59l2.59 -2.59\" /><path d=\"M7 12a5 5 0 0 1 5 -5\" />", "pencil": "<path d=\"M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4\" /><path d=\"M13.5 6.5l4 4\" />", "refresh": "<path d=\"M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4\" /><path d=\"M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4\" />", "cloud-off": "<path d=\"M9.58 5.548c.24 -.11 .492 -.207 .752 -.286c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 .957 -.383 1.824 -1.003 2.454m-2.997 1.033h-11.343c-2.572 -.004 -4.657 -2.011 -4.657 -4.487c0 -2.475 2.085 -4.482 4.657 -4.482c.13 -.582 .37 -1.128 .7 -1.62\" /><path d=\"M3 3l18 18\" />", "hammer": "<path d=\"M11.414 10l-7.383 7.418a2.091 2.091 0 0 0 0 2.967a2.11 2.11 0 0 0 2.976 0l7.407 -7.385\" /><path d=\"M18.121 15.293l2.586 -2.586a1 1 0 0 0 0 -1.414l-7.586 -7.586a1 1 0 0 0 -1.414 0l-2.586 2.586a1 1 0 0 0 0 1.414l7.586 7.586a1 1 0 0 0 1.414 0\" />", "chevron-down": "<path d=\"M6 9l6 6l6 -6\" />", "alert-circle": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\" /><path d=\"M12 8v4\" /><path d=\"M12 16h.01\" />"};
+  const TABLER = {"home": "<path d=\"M5 12l-2 0l9 -9l9 9l-2 0\" /><path d=\"M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7\" /><path d=\"M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6\" />", "layout-grid": "<path d=\"M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /><path d=\"M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" />", "gauge": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\" /><path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /><path d=\"M13.41 10.59l2.59 -2.59\" /><path d=\"M7 12a5 5 0 0 1 5 -5\" />", "pencil": "<path d=\"M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4\" /><path d=\"M13.5 6.5l4 4\" />", "refresh": "<path d=\"M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4\" /><path d=\"M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4\" />", "cloud-off": "<path d=\"M9.58 5.548c.24 -.11 .492 -.207 .752 -.286c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 .957 -.383 1.824 -1.003 2.454m-2.997 1.033h-11.343c-2.572 -.004 -4.657 -2.011 -4.657 -4.487c0 -2.475 2.085 -4.482 4.657 -4.482c.13 -.582 .37 -1.128 .7 -1.62\" /><path d=\"M3 3l18 18\" />", "hammer": "<path d=\"M11.414 10l-7.383 7.418a2.091 2.091 0 0 0 0 2.967a2.11 2.11 0 0 0 2.976 0l7.407 -7.385\" /><path d=\"M18.121 15.293l2.586 -2.586a1 1 0 0 0 0 -1.414l-7.586 -7.586a1 1 0 0 0 -1.414 0l-2.586 2.586a1 1 0 0 0 0 1.414l7.586 7.586a1 1 0 0 0 1.414 0\" />", "plus": "<path d=\"M12 5l0 14\" /><path d=\"M5 12l14 0\" />", "chevron-down": "<path d=\"M6 9l6 6l6 -6\" />", "alert-circle": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\" /><path d=\"M12 8v4\" /><path d=\"M12 16h.01\" />"};
   function tab(n, size) { return '<svg viewBox="0 0 24 24" width="' + (size || 24) + '" height="' + (size || 24) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TABLER[n] + '</svg>'; }
   const ICON = {
     settings: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg>',
@@ -64,7 +64,7 @@ const API_MIN = 2;                // version minimale du script
   function applyLocal(a, p, d) {
     const now = new Date().toISOString();
     const upsert = (list, obj) => { const i = list.findIndex(x => x.id === obj.id); if (i >= 0) list[i] = Object.assign({}, list[i], obj); else list.push(Object.assign({}, obj)); };
-    const listOf = { Categories: 'categories', Taches: 'taches', Compteurs: 'compteurs', Travaux: 'travaux', Devis: 'devis' };
+    const listOf = { Categories: 'categories', Taches: 'taches', Compteurs: 'compteurs', Travaux: 'travaux', Devis: 'devis', Elements: 'elements' };
     switch (a) {
       case 'valider':
         if (d.historique.some(h => h.id === p.id)) break;
@@ -102,11 +102,18 @@ const API_MIN = 2;                // version minimale du script
           d.historique = d.historique.filter(h => h.id_tache !== p.id);
         }
         if (p.table === 'Compteurs') d.releves = d.releves.filter(r => r.id_compteur !== p.id);
-        if (p.table === 'Travaux') d.devis = d.devis.filter(x => x.id_travail !== p.id);
+        if (p.table === 'Travaux') { d.devis = d.devis.filter(x => x.id_travail !== p.id); d.elements = d.elements.filter(x => x.id_travail !== p.id); }
         d[listOf[p.table]] = d[listOf[p.table]].filter(x => x.id !== p.id);
         break;
       case 'reporter': upsert(d.taches, { id: p.id_tache, reporte_le: p.reporte_le, reporte_au: p.reporte_au }); break;
       case 'annuler_report': upsert(d.taches, { id: p.id_tache, reporte_le: '', reporte_au: '' }); break;
+      case 'lancer': {
+        const t = d.travaux.find(x => x.id === p.id_travail); if (!t) break;
+        if (p.mode === 'prestataire') d.devis.forEach(x => { if (x.id_travail !== p.id_travail) return;
+          if (x.id === p.id_devis) Object.assign(x, { statut: 'retenu', numero: p.numero || x.numero || '', acompte: String(p.acompte || 0) });
+          else if (x.statut !== 'refuse') x.statut = 'refuse'; });
+        Object.assign(t, { statut: 'en_cours', mode: p.mode, date_debut: p.date }); break;
+      }
       case 'parametres': d.parametres = Object.assign({}, d.parametres, p.valeurs); break;
     }
   }
@@ -394,79 +401,160 @@ const API_MIN = 2;                // version minimale du script
   }
 
   // ----- Travaux -----
-  const STATUTS = [['en_cours', 'En cours'], ['decide', 'Décidé'], ['devis', 'Devis en cours'], ['idee', 'Idée'], ['termine', 'Terminé'], ['abandonne', 'Abandonné']];
-  const STATUT_ORDRE = ['idee', 'devis', 'decide', 'en_cours', 'termine', 'abandonne'];
-  const PRIO = { haute: 'Priorité haute', moyenne: 'Priorité moyenne', basse: 'Priorité basse' };
+  // Groupes : En cours, À venir (idée, devis en cours, décidé), Réalisés, Abandonnés.
+  const STATUTS = [['idee', 'Idée'], ['devis', 'Devis en cours'], ['decide', 'Décidé'], ['en_cours', 'En cours'], ['termine', 'Terminé'], ['abandonne', 'Abandonné']];
+  const STATUT_ORDRE = STATUTS.map(x => x[0]);
   const DSTATUT = [['demande', 'Demandé'], ['recu', 'Reçu'], ['retenu', 'Retenu'], ['refuse', 'Refusé']];
-  function eur(n) { return n === null || n === undefined || !isFinite(n) ? '—' : C.fmtNum(n) + ' €'; }
+  const MODE = { maison: 'Fait maison', prestataire: 'Avec un prestataire' };
+  function eur(n) { return n === null || n === undefined || !isFinite(n) ? '—' : (Math.round(n * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).replace(/\u202f/g, '\u00a0') + ' €'; }
   function lbl(list, k) { const x = list.find(y => y[0] === k); return x ? x[1] : k; }
-  function money(t) {                         // montants d'un projet : devis retenus = engagé
-    const dv = S.data.devis.filter(d => d.id_travail === t.id);
-    const ret = dv.filter(d => d.statut === 'retenu');
-    const engage = ret.reduce((a, d) => a + (C.num(d.montant) || 0), 0);
-    const paye = ret.reduce((a, d) => a + (C.num(d.montant_paye) || 0), 0);
-    return { dv: dv, ret: ret, budget: C.num(t.budget), engage: ret.length ? engage : null, paye: paye, final: C.num(t.montant_final) };
+  function money(t) { return C.travailMoney(t, S.data.devis, S.data.elements); }
+  function bar(paid, total) {
+    const pc = total ? Math.min(1, paid / total) : 0;
+    return '<div class="gauge"><i class="lv-paye" style="width:' + Math.round(pc * 100) + '%"></i></div>';
   }
-  function payBar(paid, total) {
-    if (!total) return '';
-    const pc = Math.min(1, paid / total);
-    return '<div class="gauge" style="height:8px"><i class="lv-' + (pc >= 1 ? 'vert' : 'paye') + '" style="width:' + Math.round(pc * 100) + '%"></i></div>' +
-      '<div class="meta"><span>Payé ' + eur(paid) + ' / ' + eur(total) + '</span><span>' + Math.round(pc * 100) + ' %</span></div>';
+  function trioHtml(total, paid, rest) {
+    return '<div class="totals"><div><span class="small">Total</span><b>' + eur(total) + '</b></div><div><span class="small">Payé</span><b class="paid">' + eur(paid) + '</b></div><div><span class="small">Reste</span><b>' + eur(rest) + '</b></div></div>';
+  }
+  function budgetLine(m) {
+    if (m.budget === null) return '';
+    if (m.total === null) return '<div class="small">Budget estimé ' + eur(m.budget) + '</div>';
+    const d = m.budget - m.total;
+    return '<div class="small">Budget estimé ' + eur(m.budget) + ' · ' + (d >= 0 ? eur(d) + ' de marge' : eur(-d) + ' de dépassement') + '</div>';
+  }
+  function circle(on, action, id, label) {
+    return '<button class="tick' + (on ? ' on' : '') + '" data-a="' + action + '" data-id="' + id + '" aria-pressed="' + on + '" aria-label="' + esc(label) + '"><span>' +
+      (on ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10 -10"/></svg>' : '') + '</span></button>';
   }
   function vTravaux() {
     const list = S.data.travaux.filter(t => isOn(t.active));
-    const vivants = list.filter(t => t.statut !== 'abandonne');
-    let prevu = 0, engage = 0, paye = 0;
-    vivants.forEach(t => { const m = money(t); prevu += m.budget || 0; engage += m.engage || 0; paye += m.paye; });
-    let h = '<section class="card sec"><div class="totals"><div><span class="small">Budget prévu</span><b>' + eur(prevu) + '</b></div><div><span class="small">Engagé</span><b>' + eur(engage) + '</b></div><div><span class="small">Payé</span><b>' + eur(paye) + '</b></div></div>' + payBar(paye, engage) + '</section>';
+    const g = { en_cours: [], a_venir: [], realise: [], abandonne: [] };
+    list.forEach(t => g[C.travailGroupe(t)].push(t));
+    let tot = 0, paid = 0;
+    g.en_cours.forEach(t => { const m = money(t); tot += m.total || 0; paid += m.paye; });
+    const year = today().slice(0, 4);
+    const doneYear = g.realise.filter(t => (t.date_fin || '').slice(0, 4) === year);
+    const doneSum = doneYear.reduce((s, t) => s + money(t).paye, 0);
+    let h = '<section class="card sec"><h3>Chantiers en cours</h3>' + trioHtml(tot, paid, Math.max(0, tot - paid)) + bar(paid, tot) +
+      '<div class="small">Réalisé en ' + year + ' : ' + eur(doneSum) + ' · ' + doneYear.length + ' projet' + (doneYear.length > 1 ? 's' : '') + '</div></section>';
     h += '<button class="btn primary big" data-a="new" data-table="Travaux">Nouveau projet</button>';
     if (!list.length) return h + '<p class="empty">Aucun projet. Ajoute les travaux que vous envisagez.</p>';
-    const prioRank = { haute: 0, moyenne: 1, basse: 2 };
-    STATUTS.forEach(([k, l]) => {
-      const arr = list.filter(t => (t.statut || 'idee') === k).sort((a, b) => (prioRank[a.priorite] ?? 1) - (prioRank[b.priorite] ?? 1) || byOrder(a, b));
-      if (!arr.length) return;
-      h += '<h3 class="label" style="margin:6px 2px 0">' + l + ' · ' + arr.length + '</h3>' + arr.map(t => {
-        const m = money(t);
-        const meta = [t.zone, t.priorite === 'haute' ? 'priorité haute' : ''].filter(Boolean).join(' · ');
-        const amounts = ['Budget ' + eur(m.budget)];
-        if (m.engage !== null) amounts.push('engagé ' + eur(m.engage));
-        if (t.statut === 'termine' && m.final !== null) amounts.push('final ' + eur(m.final));
-        const nd = m.dv.length;
-        return '<button class="card proj" data-a="travail" data-id="' + t.id + '"><div class="cat">' + esc(meta || '—') + '</div><div class="name">' + esc(t.nom) + '</div>' +
-          '<div class="small">' + amounts.join(' · ') + (nd ? ' · ' + nd + ' devis' + (m.ret.length ? ' (' + m.ret.length + ' retenu' + (m.ret.length > 1 ? 's' : '') + ')' : '') : '') + '</div>' +
-          (m.engage ? '<div style="margin-top:8px">' + payBar(m.paye, m.engage) + '</div>' : '') + '</button>';
-      }).join('');
-    });
+    const byOrd = (a, b) => byOrder(a, b);
+    if (g.en_cours.length) h += '<h3 class="label grp">En cours · ' + g.en_cours.length + '</h3>' + g.en_cours.sort(byOrd).map(t => {
+      const m = money(t);
+      const meta = t.mode === 'prestataire' ? (m.retenu ? esc(m.retenu.prestataire) + (m.retenu.numero ? ' · devis n° ' + esc(m.retenu.numero) : '') : 'Avec un prestataire')
+        : 'Fait maison · ' + m.el.length + ' élément' + (m.el.length > 1 ? 's' : '');
+      const left = t.mode === 'prestataire' && m.retenu && m.retenu.acompte_paye_le && !m.retenu.solde_paye_le ? 'Acompte payé · ' + eur(m.paye) + ' / ' + eur(m.total) : 'Payé ' + eur(m.paye) + ' / ' + eur(m.total);
+      return '<button class="card proj" data-a="travail" data-id="' + t.id + '"><div class="cat">' + meta + '</div><div class="name">' + esc(t.nom) + '</div>' + bar(m.paye, m.total) +
+        '<div class="meta"><span>' + left + '</span><span class="rest">Reste ' + eur(m.reste) + '</span></div></button>';
+    }).join('');
+    const rows = (arr, sub, right) => '<section class="card group">' + arr.map(t => '<button class="row two" data-a="travail" data-id="' + t.id + '"><span class="t">' + esc(t.nom) + '<small>' + sub(t) + '</small></span><span class="s">' + right(t) + '</span></button>').join('') + '</section>';
+    if (g.a_venir.length) h += '<h3 class="label grp">À venir · ' + g.a_venir.length + '</h3>' + rows(g.a_venir.sort(byOrd),
+      t => { const m = money(t); return lbl(STATUTS, t.statut || 'idee') + (m.dv.length ? ' · ' + m.dv.length + ' devis' : ''); },
+      t => { const m = money(t); return m.estimation !== null ? '≈ ' + eur(m.estimation) : '—'; });
+    if (g.realise.length) h += '<h3 class="label grp">Réalisés · ' + g.realise.length + '</h3>' + rows(g.realise.sort((a, b) => (b.date_fin || '') < (a.date_fin || '') ? -1 : 1),
+      t => t.date_fin ? 'Terminé en ' + C.MOIS[Number(t.date_fin.slice(5, 7)) - 1] + ' ' + t.date_fin.slice(0, 4) : 'Terminé',
+      t => '<span class="paid">' + eur(money(t).paye) + ' payés</span>');
+    if (g.abandonne.length) h += '<h3 class="label grp">Abandonnés · ' + g.abandonne.length + '</h3>' + rows(g.abandonne, t => esc(t.zone || ''), () => '');
     const arch = S.data.travaux.filter(t => !isOn(t.active));
-    if (arch.length) h += '<section class="card group"><h2>Archivés<small>' + arch.length + '</small></h2>' + arch.map(t => '<button class="row" data-a="travail" data-id="' + t.id + '"><span class="t">' + esc(t.nom) + '</span></button>').join('') + '</section>';
+    if (arch.length) h += '<h3 class="label grp">Archivés · ' + arch.length + '</h3>' + rows(arch, t => esc(t.zone || ''), () => '');
     return h;
+  }
+  function devisRow(d, ref, action) {
+    const mt = C.num(d.montant);
+    const pct = mt !== null && ref ? Math.round((mt - ref) / ref * 100) : null;
+    const sub = lbl(DSTATUT, d.statut) + (pct !== null && pct !== 0 ? ' · ' + (pct > 0 ? '+ ' : '− ') + Math.abs(pct) + ' %' : '') +
+      (d.date_reception ? ' · reçu le ' + C.fmtDate(d.date_reception) : d.date_demande ? ' · demandé le ' + C.fmtDate(d.date_demande) : '') + (d.fichier_id || d.lien ? ' · PDF' : '');
+    return '<button class="row two" data-a="' + (action || 'edit') + '" data-table="Devis" data-id="' + d.id + '"><span class="t">' + esc(d.prestataire) + '<small>' + sub + '</small></span><span class="s">' + eur(mt) + '</span></button>';
+  }
+  function pdfLink(d) {
+    const url = d.lien && /^https?:\/\//.test(d.lien) ? d.lien : '';
+    return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">Ouvrir le devis (PDF)</a>' : '';
+  }
+  function contactLink(c) {
+    if (!c) return '';
+    if (/^[+0-9 .]{8,}$/.test(c)) return '<a href="tel:' + esc(c.replace(/[ .]/g, '')) + '">' + esc(c) + '</a>';
+    if (/@/.test(c)) return '<a href="mailto:' + esc(c) + '">' + esc(c) + '</a>';
+    return esc(c);
   }
   function vTravail(id) {
     const t = S.data.travaux.find(x => x.id === id);
     if (!t) return header('Projet', true) + '<main><p class="empty">Projet introuvable.</p></main>';
-    const m = money(t);
-    let h = header(t.zone || 'Travaux', true) + '<main class="has-bar"><div><h1 class="title">' + esc(t.nom) + '</h1>' + (t.description ? '<p class="consigne">' + esc(t.description) + '</p>' : '') + '</div>';
-    h += '<section class="card sec" style="padding-bottom:4px"><div class="kv"><span>Statut</span><span>' + lbl(STATUTS, t.statut || 'idee') + '</span><span>Priorité</span><span>' + esc((PRIO[t.priorite] || '—').replace('Priorité ', '')) + '</span>' +
-      (t.date_souhaitee ? '<span>Souhaité pour</span><span>' + C.fmtDateLong(t.date_souhaitee) + '</span>' : '') +
-      (t.date_debut ? '<span>Début</span><span>' + C.fmtDateLong(t.date_debut) + '</span>' : '') + (t.date_fin ? '<span>Fin</span><span>' + C.fmtDateLong(t.date_fin) + '</span>' : '') +
-      '<span>Budget estimé</span><span>' + eur(m.budget) + '</span><span>Engagé (devis retenus)</span><span>' + eur(m.engage) + '</span>' +
-      (m.final !== null ? '<span>Montant final</span><span>' + eur(m.final) + '</span>' : '') + '</div></section>';
-    if (m.engage) h += '<section class="card sec"><h3>Paiements</h3>' + payBar(m.paye, m.engage) + '</section>';
-    const dv = m.dv.slice().sort((a, b) => (a.statut === 'refuse') - (b.statut === 'refuse') || (C.num(a.montant) ?? Infinity) - (C.num(b.montant) ?? Infinity));
-    h += '<section class="card sec"><h3>Devis · ' + dv.length + '</h3>' + (dv.length ? dv.map(d => {
-      const mt = C.num(d.montant);
-      const ecart = mt !== null && m.budget ? Math.round((mt - m.budget) / m.budget * 100) : null;
-      return '<button class="row devis" data-a="edit" data-table="Devis" data-id="' + d.id + '"><span class="t"><b>' + esc(d.prestataire) + '</b>' +
-        '<small>' + esc(lbl(DSTATUT, d.statut)) + (d.date_reception ? ' · reçu le ' + C.fmtDate(d.date_reception) : d.date_demande ? ' · demandé le ' + C.fmtDate(d.date_demande) : '') +
-        (d.statut === 'retenu' && C.num(d.montant_paye) ? ' · payé ' + eur(C.num(d.montant_paye)) : '') + '</small></span>' +
-        '<span class="s' + (d.statut === 'retenu' ? ' ret' : '') + '">' + (mt !== null ? eur(mt) : '—') + (ecart !== null ? '<small>' + (ecart > 0 ? '+' : '') + ecart + ' % / budget</small>' : '') + '</span></button>';
-    }).join('') : '<p class="small" style="margin:0">Aucun devis pour l’instant.</p>') + '</section>';
-    const links = dv.filter(d => d.lien || d.contact);
-    if (links.length) h += '<section class="card sec"><h3>Contacts et documents</h3>' + links.map(d => '<div class="small"><b style="color:var(--ink)">' + esc(d.prestataire) + '</b>' +
-      (d.contact ? ' · ' + (/^[+0-9 .]{8,}$/.test(d.contact) ? '<a href="tel:' + esc(d.contact.replace(/[ .]/g, '')) + '">' + esc(d.contact) + '</a>' : /@/.test(d.contact) ? '<a href="mailto:' + esc(d.contact) + '">' + esc(d.contact) + '</a>' : esc(d.contact)) : '') +
-      (d.lien && /^https?:\/\//.test(d.lien) ? ' · <a href="' + esc(d.lien) + '" target="_blank" rel="noopener">devis</a>' : '') + '</div>').join('') + '</section>';
+    const m = money(t), grp = C.travailGroupe(t), st = t.statut || 'idee';
+    const pill = '<span class="pill' + (grp === 'en_cours' ? ' on' : '') + '">' + lbl(STATUTS, st) + '</span>';
+    let sub = '';
+    if (t.mode) sub = MODE[t.mode] + (t.date_debut ? ' · lancé le ' + C.fmtDateLong(t.date_debut) : '') + (t.date_fin ? ' · terminé le ' + C.fmtDateLong(t.date_fin) : '');
+    else if (t.date_souhaitee) sub = 'Souhaité pour le ' + C.fmtDateLong(t.date_souhaitee);
+    let h = header(t.zone || 'Travaux', true) + '<main class="has-bar"><div class="proj-head"><h1 class="title">' + esc(t.nom) + '</h1>' + pill + '</div>' +
+      (sub ? '<div class="small" style="margin-top:-8px">' + sub + '</div>' : '') + (t.description ? '<p class="consigne">' + esc(t.description) + '</p>' : '');
+    let barHtml = '';
+    if (grp === 'a_venir' || grp === 'abandonne') {
+      // Projet pas encore lancé : devis consultés
+      h += '<section class="card sec"><div class="totals"><div><span class="small">Estimation</span><b>' + eur(m.estimation) + '</b></div><div><span class="small">Devis</span><b>' + m.dv.length + '</b></div><div></div></div>' + budgetLine(Object.assign({}, m, { total: null })) + '</section>';
+      const recus = m.dv.map(d => C.num(d.montant)).filter(x => x !== null && x > 0), ref = recus.length ? Math.min.apply(null, recus) : null;
+      h += '<section class="card group"><h2>Devis consultés<small>' + m.dv.length + '</small></h2>' +
+        (m.dv.length ? m.dv.slice().sort((a, b) => (C.num(a.montant) ?? Infinity) - (C.num(b.montant) ?? Infinity)).map(d => devisRow(d, ref)).join('') : '<p class="small" style="padding:4px 0 10px;margin:0">Aucun devis. Ajoute ceux que vous demandez, ou lance directement le projet en fait maison.</p>') +
+        '<button class="row add" data-a="newdevis" data-id="' + t.id + '">' + tab('plus') + 'Ajouter un devis</button></section>';
+      barHtml = grp === 'a_venir' ? '<button class="btn big" data-a="edit" data-table="Travaux" data-id="' + t.id + '">Modifier</button><button class="btn primary big" style="flex:1" data-a="lancer" data-id="' + t.id + '">Lancer le projet</button>'
+        : '<button class="btn primary big" style="flex:1" data-a="edit" data-table="Travaux" data-id="' + t.id + '">Modifier</button>';
+    } else if (t.mode === 'prestataire' || m.retenu) {
+      const r = m.retenu;
+      h += '<section class="card sec">' + trioHtml(m.total, m.paye, m.reste) + bar(m.paye, m.total) + budgetLine(m) + '</section>';
+      if (r) {
+        h += '<section class="card sec"><h3>Devis retenu</h3><div class="line-b"><b>' + esc(r.prestataire) + '</b><b>' + eur(m.total) + '</b></div>' +
+          '<div class="small">' + (r.numero ? 'Devis n° ' + esc(r.numero) : 'Devis sans numéro') + (r.date_reception ? ' du ' + C.fmtDateLong(r.date_reception) : '') + ' · TTC</div>' +
+          '<div class="links">' + [contactLink(r.contact), pdfLink(r)].filter(Boolean).join('') + '<button class="linkbtn" data-a="edit" data-table="Devis" data-id="' + r.id + '">Modifier le devis</button></div></section>';
+        const pctA = m.total ? Math.round(m.acompte / m.total * 100) : 0;
+        h += '<section class="card group"><h2>Paiements</h2>' +
+          (m.acompte > 0 ? '<div class="row two pay">' + circle(!!r.acompte_paye_le, 'acpaye', r.id, r.acompte_paye_le ? 'Acompte payé' : 'Marquer l’acompte comme payé') +
+            '<span class="t">Acompte ' + pctA + ' %<small>' + (r.acompte_paye_le ? 'Payé le ' + C.fmtDateLong(r.acompte_paye_le) : 'À payer au lancement') + '</small></span><span class="s' + (r.acompte_paye_le ? ' paid' : '') + '">' + eur(m.acompte) + '</span></div>' : '') +
+          '<div class="row two pay">' + circle(!!r.solde_paye_le, 'soldepaye', r.id, r.solde_paye_le ? 'Solde payé' : 'Marquer le solde comme payé') +
+            '<span class="t">' + (m.acompte > 0 ? 'Solde' : 'Paiement') + '<small>' + (r.solde_paye_le ? 'Payé le ' + C.fmtDateLong(r.solde_paye_le) : m.acompte > 0 ? 'Calculé : devis − acompte · à la fin du chantier' : 'À la fin du chantier') + '</small></span><span class="s' + (r.solde_paye_le ? ' paid' : '') + '">' + eur(m.solde) + '</span></div></section>';
+        const autres = m.dv.filter(d => d.id !== r.id);
+        if (autres.length) h += '<section class="card group"><h2>Autres devis consultés<small>' + autres.length + '</small></h2>' + autres.map(d => devisRow(d, m.total)).join('') + '</section>';
+      } else h += '<p class="empty">Aucun devis retenu.</p>';
+      const fini = r && r.solde_paye_le;
+      barHtml = '<button class="btn big" data-a="edit" data-table="Travaux" data-id="' + t.id + '">Modifier</button>' +
+        (grp === 'realise' ? '' : fini ? '<button class="btn primary big" style="flex:1" data-a="terminer" data-id="' + t.id + '">Projet terminé</button>'
+          : r ? '<button class="btn primary big" style="flex:1" data-a="soldepaye" data-id="' + r.id + '">' + (m.acompte > 0 && !r.acompte_paye_le ? 'Acompte payé' : 'Solde payé') + '</button>' : '');
+      if (r && m.acompte > 0 && !r.acompte_paye_le) barHtml = barHtml.replace('data-a="soldepaye"', 'data-a="acpaye"');
+    } else {
+      // Fait maison : éléments
+      h += '<section class="card sec">' + trioHtml(m.total, m.paye, m.reste) + bar(m.paye, m.total) + budgetLine(m) + '</section>';
+      const els = m.el.slice().sort(byOrder), nPaid = els.filter(e => String(e.paye) === 'true').length;
+      h += '<section class="card group"><h2>Éléments · ' + els.length + '<small>' + nPaid + ' payé' + (nPaid > 1 ? 's' : '') + '</small></h2>' +
+        els.map(e => { const on = String(e.paye) === 'true'; return '<div class="row two pay">' + circle(on, 'elpaye', e.id, (on ? 'Payé : ' : 'Marquer comme payé : ') + e.libelle) +
+          '<button class="t elbtn" data-a="edit" data-table="Elements" data-id="' + e.id + '">' + esc(e.libelle) + (e.note ? '<small>' + esc(e.note) + '</small>' : '') + '</button><span class="s' + (on ? ' paid' : '') + '">' + eur(C.num(e.montant)) + '</span></div>'; }).join('') +
+        (grp !== 'realise' ? '<button class="row add" data-a="newelem" data-id="' + t.id + '">' + tab('plus') + 'Ajouter un élément</button>' : '') + '</section>';
+      const allPaid = els.length && nPaid === els.length;
+      if (grp !== 'realise' && allPaid) h += '<button class="btn outline big" data-a="terminer" data-id="' + t.id + '">Tout est payé : marquer le projet terminé</button>';
+      barHtml = '<button class="btn big" data-a="edit" data-table="Travaux" data-id="' + t.id + '">Modifier</button>' +
+        (grp === 'realise' ? '' : '<button class="btn primary big" style="flex:1" data-a="newelem" data-id="' + t.id + '">Ajouter un élément</button>');
+    }
     if (t.notes) h += '<section class="card sec"><h3>Notes</h3><p class="consigne">' + esc(t.notes) + '</p></section>';
-    h += '</main><div class="bar"><button class="btn big" data-a="edit" data-table="Travaux" data-id="' + t.id + '">Modifier</button><button class="btn primary big" style="flex:1" data-a="newdevis" data-id="' + t.id + '">Ajouter un devis</button></div>';
+    h += '</main><div class="bar">' + barHtml + '</div>';
+    return h;
+  }
+  // Fenêtre « Lancer le projet »
+  function lancerSheet(sh) {
+    const t = S.data.travaux.find(x => x.id === sh.id), m = money(t);
+    const cands = m.dv.filter(d => d.statut !== 'refuse' && C.num(d.montant) > 0);
+    let h = '<div><div class="small">Lancer le projet</div><h2>' + esc(t.nom) + '</h2></div>' +
+      '<div class="seg"><button type="button" class="' + (sh.mode === 'prestataire' ? 'on' : '') + '" data-a="lmode" data-v="prestataire">Avec un prestataire</button><button type="button" class="' + (sh.mode === 'maison' ? 'on' : '') + '" data-a="lmode" data-v="maison">Fait maison</button></div>';
+    if (sh.mode === 'maison') {
+      h += '<p class="small" style="margin:0">Pas de devis : tu ajouteras les éléments (achats, matériaux) dans la fiche du projet.</p>';
+    } else if (!cands.length) {
+      h += '<p class="small" style="margin:0">Aucun devis reçu avec un montant. Ajoute d’abord le devis du prestataire.</p><button type="button" class="btn outline big" data-a="newdevis" data-id="' + t.id + '">Ajouter un devis</button>';
+    } else {
+      const sel = cands.find(d => d.id === sh.devis) || cands[0]; sh.devis = sel.id;
+      const a = C.acompteEuros(sel.montant, sh.acompte, sh.unit), mt = C.num(sel.montant);
+      h += '<fieldset class="field" style="border:0;margin:0;padding:0"><legend style="margin-bottom:8px">Devis retenu</legend>' + cands.map(d =>
+        '<button type="button" class="choice' + (d.id === sel.id ? ' on' : '') + '" data-a="ldevis" data-v="' + d.id + '"><span class="t">' + esc(d.prestataire) + '<small>' + (d.date_reception ? 'Reçu le ' + C.fmtDate(d.date_reception) : lbl(DSTATUT, d.statut)) + '</small></span><b>' + eur(C.num(d.montant)) + '</b></button>').join('') + '</fieldset>' +
+        '<label class="field">Numéro du devis<input class="inp" id="l_num" value="' + esc(sh.numero ?? sel.numero ?? '') + '"></label>' +
+        '<div class="field">Acompte demandé<div class="inline"><input class="inp" id="l_ac" inputmode="decimal" value="' + esc(sh.acompte) + '" placeholder="0"><div class="seg" style="width:120px;flex:none"><button type="button" class="' + (sh.unit === '%' ? 'on' : '') + '" data-a="lunit" data-v="%">%</button><button type="button" class="' + (sh.unit === '€' ? 'on' : '') + '" data-a="lunit" data-v="€">€</button></div></div>' +
+        '<div class="calc"><span>Acompte <b>' + eur(a || 0) + '</b></span><span>Solde <b>' + eur(mt - (a || 0)) + '</b></span></div><span class="hint">Le solde se calcule tout seul. ' + (cands.length > 1 ? 'Les autres devis passent en « refusé ».' : '') + '</span></div>';
+    }
+    h += '<div class="inline"><button type="button" class="btn big" data-a="closesheet">Annuler</button><button type="button" class="btn primary big" style="flex:1" data-a="dolancer"' + (sh.mode === 'prestataire' && !cands.length ? ' disabled' : '') + '>Lancer le projet</button></div>';
     return h;
   }
 
@@ -506,12 +594,13 @@ const API_MIN = 2;                // version minimale du script
   }
 
   // ----- Formulaires -----
-  function tableList(T) { return { Taches: S.data.taches, Categories: S.data.categories, Compteurs: S.data.compteurs, Travaux: S.data.travaux, Devis: S.data.devis }[T]; }
+  function tableList(T) { return { Taches: S.data.taches, Categories: S.data.categories, Compteurs: S.data.compteurs, Travaux: S.data.travaux, Devis: S.data.devis, Elements: S.data.elements }[T]; }
   function openForm(table, id, init) {
     let o;
     if (id) o = Object.assign({}, tableList(table).find(x => x.id === id));
-    else if (table === 'Travaux') o = { id: '', nom: '', zone: '', description: '', statut: 'idee', priorite: 'moyenne', budget: '', montant_final: '', date_souhaitee: '', date_debut: '', date_fin: '', notes: '', active: 'true' };
-    else if (table === 'Devis') o = Object.assign({ id: '', id_travail: '', prestataire: '', contact: '', date_demande: today(), date_reception: '', montant: '', statut: 'demande', montant_paye: '', lien: '', notes: '' }, init || {});
+    else if (table === 'Travaux') o = { id: '', nom: '', zone: '', description: '', statut: 'idee', priorite: 'moyenne', budget: '', montant_final: '', date_souhaitee: '', date_debut: '', date_fin: '', notes: '', active: 'true', mode: '' };
+    else if (table === 'Elements') o = Object.assign({ id: '', id_travail: '', libelle: '', montant: '', paye: 'false', note: '' }, init || {});
+    else if (table === 'Devis') o = Object.assign({ id: '', id_travail: '', prestataire: '', contact: '', date_demande: today(), date_reception: '', montant: '', statut: 'demande', montant_paye: '', lien: '', notes: '', numero: '', acompte: '', acompte_paye_le: '', solde_paye_le: '', fichier_id: '' }, init || {});
     else if (table === 'Taches') o = { id: '', id_categorie: (S.data.categories.find(c => isOn(c.active)) || {}).id || '', nom: '', consigne: '', declencheur: 'date', intervalle_nb: '1', intervalle_unite: 'mois', mode: 'realisation', date_reference: '', id_compteur: '', intervalle_compteur: '', mois_actifs: '', active: 'true' };
     else if (table === 'Categories') o = { id: '', nom: '', couleur: PALETTE[S.data.categories.length % PALETTE.length], icone: '', active: 'true' };
     else o = { id: '', nom: '', unite: 'km', actif: 'true' };
@@ -523,7 +612,7 @@ const API_MIN = 2;                // version minimale du script
   function vForm() {
     const f = S.form, o = f.o, T = f.table;
     const title = { Taches: f.isNew ? 'Nouvelle tâche' : 'Modifier la tâche', Categories: f.isNew ? 'Nouvelle catégorie' : 'Modifier la catégorie',
-      Compteurs: f.isNew ? 'Nouveau compteur' : 'Modifier le compteur', Travaux: f.isNew ? 'Nouveau projet' : 'Modifier le projet', Devis: f.isNew ? 'Nouveau devis' : 'Modifier le devis' }[T];
+      Compteurs: f.isNew ? 'Nouveau compteur' : 'Modifier le compteur', Travaux: f.isNew ? 'Nouveau projet' : 'Modifier le projet', Devis: f.isNew ? 'Nouveau devis' : 'Modifier le devis', Elements: f.isNew ? 'Nouvel élément' : 'Modifier l’élément' }[T];
     let h = header(title, true) + '<main class="has-bar"><form id="frm" data-fk="' + S.form.key + '" onsubmit="return false" style="display:flex;flex-direction:column;gap:14px">';
     const inp = (k, label, type, extra) => '<label class="field">' + label + '<input name="' + k + '" type="' + (type || 'text') + '" value="' + esc(o[k]) + '"' + (extra || '') + '></label>';
     if (T === 'Taches') {
@@ -554,21 +643,35 @@ const API_MIN = 2;                // version minimale du script
       h += '<section class="card sec">' + inp('nom', 'Nom', 'text', ' required') + '<div class="label">Couleur</div><div class="swatches">' +
         PALETTE.map(p => '<button type="button" aria-label="Couleur ' + p + '" class="' + (o.couleur === p ? 'on' : '') + '" style="background:' + p + '" data-a="fset" data-k="couleur" data-v="' + p + '"></button>').join('') + '</div></section>';
     } else if (T === 'Travaux') {
-      const sel = (k, opts) => '<select name="' + k + '">' + opts.map(x => '<option value="' + x[0] + '"' + (o[k] === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>';
+      const lance = o.statut === 'en_cours' || o.statut === 'termine';
+      const opts = lance ? [['en_cours', 'En cours'], ['termine', 'Terminé']] : [['idee', 'Idée'], ['devis', 'Devis en cours'], ['decide', 'Décidé'], ['abandonne', 'Abandonné']];
       h += '<section class="card sec">' + inp('nom', 'Projet (ex. Refaire la salle de bain)', 'text', ' required') + inp('zone', 'Pièce ou zone') +
         '<label class="field">Description<textarea name="description" rows="3">' + esc(o.description) + '</textarea></label></section>' +
-        '<section class="card sec"><label class="field">Statut' + sel('statut', STATUT_ORDRE.map(k => [k, lbl(STATUTS, k)])) + '</label>' +
-        '<div class="label">Priorité</div><div class="seg">' + [['haute', 'Haute'], ['moyenne', 'Moyenne'], ['basse', 'Basse']].map(x => '<button type="button" class="' + (o.priorite === x[0] ? 'on' : '') + '" data-a="fset" data-k="priorite" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
-        inp('budget', 'Budget estimé (€ TTC)', 'text', ' inputmode="decimal"') + inp('montant_final', 'Montant final (€ TTC, une fois terminé)', 'text', ' inputmode="decimal"') + '</section>' +
-        '<section class="card sec">' + inp('date_souhaitee', 'Souhaité pour (facultatif)', 'date') + inp('date_debut', 'Début des travaux', 'date') + inp('date_fin', 'Fin des travaux', 'date') +
+        '<section class="card sec"><div class="label">Statut</div><div class="seg">' + opts.map(x => '<button type="button" class="' + (o.statut === x[0] ? 'on' : '') + '" data-a="fset" data-k="statut" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
+        (f.isNew ? '<span class="hint">Le projet passe « en cours » avec le bouton Lancer le projet, dans sa fiche.</span>' : '') +
+        (lance ? '<div class="label">Réalisation</div><div class="seg">' + [['prestataire', 'Avec un prestataire'], ['maison', 'Fait maison']].map(x => '<button type="button" class="' + (o.mode === x[0] ? 'on' : '') + '" data-a="fset" data-k="mode" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' : '') +
+        inp('budget', 'Budget estimé (€ TTC, facultatif)', 'text', ' inputmode="decimal"') + '</section>' +
+        '<section class="card sec">' + (lance ? inp('date_debut', 'Lancé le', 'date') + inp('date_fin', 'Terminé le', 'date') : inp('date_souhaitee', 'Souhaité pour (facultatif)', 'date')) +
         '<label class="field">Notes<textarea name="notes" rows="3">' + esc(o.notes) + '</textarea></label></section>';
+    } else if (T === 'Elements') {
+      h += '<section class="card sec">' + inp('libelle', 'Élément (ex. Peinture, meuble vasque)', 'text', ' required') + inp('montant', 'Montant (€ TTC)', 'text', ' inputmode="decimal"') +
+        '<div class="label">Paiement</div><div class="seg">' + [['false', 'À payer'], ['true', 'Payé']].map(x => '<button type="button" class="' + (String(o.paye) === x[0] ? 'on' : '') + '" data-a="fset" data-k="paye" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
+        inp('note', 'Note (magasin, référence…)') + '</section>';
     } else if (T === 'Devis') {
+      const ret = o.statut === 'retenu', pdf = f.pdf, cur = !f.removePdf && (o.fichier_id || o.lien);
       h += '<section class="card sec">' + inp('prestataire', 'Prestataire', 'text', ' required') + inp('contact', 'Contact (téléphone ou e-mail)') +
-        inp('montant', 'Montant du devis (€ TTC)', 'text', ' inputmode="decimal"') +
-        '<div class="label">Statut</div><div class="seg">' + DSTATUT.map(x => '<button type="button" class="' + (o.statut === x[0] ? 'on' : '') + '" data-a="fset" data-k="statut" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
-        (o.statut === 'retenu' ? inp('montant_paye', 'Déjà payé (acomptes cumulés, € TTC)', 'text', ' inputmode="decimal"') : '') + '</section>' +
+        inp('montant', 'Montant du devis (€ TTC)', 'text', ' inputmode="decimal"') + inp('numero', 'Numéro du devis') +
+        '<div class="label">Statut</div><div class="seg">' + DSTATUT.map(x => '<button type="button" class="' + (o.statut === x[0] ? 'on' : '') + '" data-a="fset" data-k="statut" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></section>';
+      if (ret) h += '<section class="card sec"><div class="label">Acompte et solde</div>' + inp('acompte', 'Acompte (€ TTC, 0 si aucun)', 'text', ' inputmode="decimal"') +
+        inp('acompte_paye_le', 'Acompte payé le', 'date') + inp('solde_paye_le', 'Solde payé le', 'date') + '<span class="hint">Le solde = montant du devis − acompte.</span></section>';
+      h += '<section class="card sec"><div class="label">Devis en PDF</div>' +
+        (pdf ? '<div class="line-b"><span>' + esc(pdf.nom) + '</span><span class="small">' + (pdf.size < 1048576 ? Math.max(1, Math.round(pdf.size / 1024)) + ' Ko' : (pdf.size / 1048576).toFixed(1).replace('.', ',') + ' Mo') + '</span></div><span class="hint">Envoyé dans le Drive à l’enregistrement' + (cur ? ', il remplacera le PDF actuel' : '') + '.</span><button type="button" class="btn" data-a="pdfcancel">Ne pas envoyer ce fichier</button>'
+          : cur ? '<div class="links">' + pdfLink(o) + '<button type="button" class="linkbtn" data-a="pdfremove">Retirer le PDF</button></div>'
+          : f.removePdf ? '<span class="hint">Le PDF sera mis à la corbeille du Drive à l’enregistrement.</span>' : '') +
+        '<label class="btn outline filebtn">' + (cur || pdf ? 'Choisir un autre PDF' : 'Joindre le PDF') + '<input type="file" id="f_pdf" accept="application/pdf,.pdf" hidden></label>' +
+        '<span class="hint">PDF uniquement, 10 Mo au plus. Une connexion est nécessaire.</span></section>' +
         '<section class="card sec">' + inp('date_demande', 'Demandé le', 'date') + inp('date_reception', 'Reçu le', 'date') +
-        inp('lien', 'Lien vers le devis (PDF dans le Drive)', 'url', ' placeholder="https://…"') + '<label class="field">Notes<textarea name="notes" rows="3">' + esc(o.notes) + '</textarea></label></section>';
+        '<label class="field">Notes<textarea name="notes" rows="3">' + esc(o.notes) + '</textarea></label></section>';
     } else {
       h += '<section class="card sec">' + inp('nom', 'Nom (ex. Clio)', 'text', ' required') +
         '<label class="field">Unité<select name="unite"><option value="km"' + (o.unite === 'km' ? ' selected' : '') + '>km</option><option value="h"' + (o.unite === 'h' ? ' selected' : '') + '>heures</option></select></label></section>';
@@ -576,11 +679,11 @@ const API_MIN = 2;                // version minimale du script
     }
     if (!f.isNew) {
       const flag = T === 'Compteurs' ? 'actif' : 'active';
-      if (T !== 'Devis') h += '<div class="inline">' + (T === 'Taches' ? '<button type="button" class="btn" style="flex:1" data-a="dup">Dupliquer</button>' : '') +
+      if (T !== 'Devis' && T !== 'Elements') h += '<div class="inline">' + (T === 'Taches' ? '<button type="button" class="btn" style="flex:1" data-a="dup">Dupliquer</button>' : '') +
         '<button type="button" class="btn" style="flex:1" data-a="archive">' + (isOn(o[flag]) ? 'Archiver' : 'Réactiver') + '</button></div>';
       h += '<button type="button" class="btn danger" data-a="delete">Supprimer définitivement…</button>';
     }
-    h += '</form></main><div class="bar"><button class="btn primary big" style="flex:1" data-a="saveform">Enregistrer</button></div>';
+    h += '</form></main><div class="bar"><button class="btn primary big" style="flex:1" data-a="saveform"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? 'Envoi du PDF…' : 'Enregistrer') + '</button></div>';
     return h;
   }
   function readForm() {   // recopie les champs saisis dans S.form avant un nouveau rendu
@@ -593,20 +696,21 @@ const API_MIN = 2;                // version minimale du script
       else f.o[el.name] = el.value;
     });
   }
-  function saveForm() {
+  async function saveForm() {
+    if (S.form.busy) return;
     readForm();
     const f = S.form, o = Object.assign({}, f.o), T = f.table;
-    const nameKey = T === 'Devis' ? 'prestataire' : 'nom';
-    if (!String(o[nameKey] || '').trim()) { alert(T === 'Devis' ? 'Le prestataire est obligatoire.' : 'Le nom est obligatoire.'); return; }
+    const nameKey = { Devis: 'prestataire', Elements: 'libelle' }[T] || 'nom';
+    if (!String(o[nameKey] || '').trim()) { alert({ Devis: 'Le prestataire est obligatoire.', Elements: 'Le libellé est obligatoire.' }[T] || 'Le nom est obligatoire.'); return; }
     o[nameKey] = o[nameKey].trim();
-    if (T === 'Travaux' || T === 'Devis') {
-      for (const k of ['budget', 'montant_final', 'montant', 'montant_paye']) {
+    if (T === 'Travaux' || T === 'Devis' || T === 'Elements') {
+      for (const k of ['budget', 'montant_final', 'montant', 'montant_paye', 'acompte']) {
         if (o[k] === undefined || String(o[k]).trim() === '') continue;
         const n = C.num(o[k]); if (n === null || n < 0) { alert('Montant invalide.'); return; }
         o[k] = String(Math.round(n * 100) / 100);
       }
-      if (T === 'Devis' && o.statut !== 'retenu') o.montant_paye = '';
-      if (T === 'Devis' && C.num(o.montant_paye) > C.num(o.montant)) { if (!confirm('Le montant payé dépasse le devis. Enregistrer quand même ?')) return; }
+      if (T === 'Devis' && o.statut === 'retenu' && C.num(o.acompte) > C.num(o.montant)) { alert('L’acompte dépasse le montant du devis.'); return; }
+      if (T === 'Elements' && C.num(o.montant) === null) { alert('Indique le montant.'); return; }
     }
     if (T === 'Taches') {
       if (o.declencheur !== 'compteur' && !(Number(o.intervalle_nb) > 0)) { alert('Intervalle de temps invalide.'); return; }
@@ -616,7 +720,23 @@ const API_MIN = 2;                // version minimale du script
       if (!o.id_categorie) { alert('Crée d’abord une catégorie.'); return; }
     }
     const list = tableList(T);
-    if (f.isNew) { o.id = uid({ Taches: 't', Categories: 'c', Compteurs: 'k', Travaux: 'w', Devis: 'd' }[T]); if (T !== 'Devis') o.ordre = String(list.length + 1); }
+    if (f.isNew) { o.id = uid({ Taches: 't', Categories: 'c', Compteurs: 'k', Travaux: 'w', Devis: 'd', Elements: 'e' }[T]); if (T !== 'Devis') o.ordre = String(list.length + 1); }
+    if (T === 'Devis' && (f.pdf || f.removePdf)) {
+      const ancien = o.fichier_id;
+      if (f.pdf) {
+        // Envoi direct (pas de file d'attente : un PDF ne doit pas rester des jours dans le stockage du téléphone)
+        if (!S.config.url) { alert('Configure d’abord l’URL du script dans Réglages.'); return; }
+        f.busy = true; render();
+        let r;
+        try { r = await post('joindre_pdf', { nom: f.pdf.nom, base64: f.pdf.base64 }); } catch (e) { r = { ok: false, error: 'Pas de connexion. Le PDF n’a pas été envoyé.' }; }
+        if (S.form !== f) return;
+        f.busy = false;
+        checkApi(r);
+        if (!r || !r.ok) { render(); alert((r && r.error) || 'Envoi du PDF impossible.'); return; }
+        o.fichier_id = r.fichier_id; o.lien = r.lien; f.pdf = null;
+      } else { o.fichier_id = ''; o.lien = ''; }
+      if (ancien && ancien !== o.fichier_id) send('retirer_pdf', { fichier_id: ancien });
+    }
     const payload = { table: T, obj: o };
     if (T === 'Compteurs' && f.isNew && f.init_val !== '') {
       if (C.num(f.init_val) === null) { alert('Valeur initiale invalide.'); return; }
@@ -655,7 +775,9 @@ const API_MIN = 2;                // version minimale du script
   function vSheet() {
     const sh = S.sheet;
     let h = '<div class="backdrop"><div class="sheet" role="dialog" aria-modal="true" data-sk="' + (sh.key || (sh.key = uid('s'))) + '"><div class="grip"></div>';
-    if (sh.type === 'fait') {
+    if (sh.type === 'lancer') {
+      h += lancerSheet(sh);
+    } else if (sh.type === 'fait') {
       const t = task(sh.id), c = cat(t.id_categorie);
       const init = sh.init;
       const k = hasCounter(t) ? cpt(t.id_compteur) : null;
@@ -708,6 +830,8 @@ const API_MIN = 2;                // version minimale du script
     if (!box || box.dataset.sk !== sh.key) return;              // fenêtre affichée ≠ fenêtre en mémoire : rien à relire
     const d = document.getElementById('s_date'), v = document.getElementById('s_val'), c = document.getElementById('s_com');
     if (d) sh.date = d.value; if (v) sh.val = v.value; if (c) sh.com = c.value;
+    const ln = document.getElementById('l_num'), la = document.getElementById('l_ac');
+    if (ln) sh.numero = ln.value; if (la) sh.acompte = la.value;
   }
 
   // Contrôles d'un relevé : inférieur = changement de compteur ? saut > 3 × la moyenne ?
@@ -781,7 +905,45 @@ const API_MIN = 2;                // version minimale du script
       case 'closesheet': S.sheet = null; render(); break;
       case 'toast': { const fn = S.toast && S.toast.fn; S.toast = null; renderToast(); if (fn) fn(); break; }
       case 'travail': S.stack.push({ type: 'travail', id: id }); window.scrollTo(0, 0); render(); break;
-      case 'newdevis': openForm('Devis', null, { id_travail: id }); break;
+      case 'newdevis': S.sheet = null; openForm('Devis', null, { id_travail: id }); break;
+      case 'newelem': openForm('Elements', null, { id_travail: id }); break;
+      case 'lancer': {
+        const m = money(S.data.travaux.find(x => x.id === id));
+        S.sheet = { type: 'lancer', key: uid('s'), id: id, mode: m.dv.length ? 'prestataire' : 'maison', devis: null, numero: null, acompte: '30', unit: '%' }; render(); break;
+      }
+      case 'lmode': readSheet(); S.sheet.mode = el.dataset.v; render(); break;
+      case 'ldevis': readSheet(); S.sheet.devis = el.dataset.v; S.sheet.numero = null; render(); break;
+      case 'lunit': readSheet(); S.sheet.unit = el.dataset.v; render(); break;
+      case 'dolancer': {
+        readSheet(); const sh = S.sheet, p = { id_travail: sh.id, mode: sh.mode, date: today() };
+        if (sh.mode === 'prestataire') {
+          const d = S.data.devis.find(x => x.id === sh.devis); if (!d) return;
+          const a = C.acompteEuros(d.montant, sh.acompte, sh.unit);
+          if (a === null) { alert('Acompte invalide (entre 0 et le montant du devis).'); return; }
+          Object.assign(p, { id_devis: d.id, numero: (sh.numero ?? d.numero ?? '').trim(), acompte: a });
+        }
+        send('lancer', p); S.sheet = null; render(); toast('Projet lancé'); break;
+      }
+      case 'acpaye': case 'soldepaye': {
+        const d = S.data.devis.find(x => x.id === id); if (!d) return;
+        const k = a === 'acpaye' ? 'acompte_paye_le' : 'solde_paye_le', o = Object.assign({}, d);
+        o[k] = d[k] ? '' : today();
+        if (k === 'solde_paye_le' && o[k] && C.num(d.acompte) > 0 && !d.acompte_paye_le) o.acompte_paye_le = today();
+        send('enregistrer', { table: 'Devis', obj: o }); render();
+        toast(o[k] ? (k === 'acompte_paye_le' ? 'Acompte payé' : 'Solde payé') : 'Paiement annulé', 'Annuler', () => send('enregistrer', { table: 'Devis', obj: d }));
+        break;
+      }
+      case 'elpaye': {
+        const e0 = S.data.elements.find(x => x.id === id); if (!e0) return;
+        send('enregistrer', { table: 'Elements', obj: Object.assign({}, e0, { paye: String(e0.paye) === 'true' ? 'false' : 'true' }) }); render(); break;
+      }
+      case 'terminer': {
+        const t0 = S.data.travaux.find(x => x.id === id); if (!t0) return;
+        send('enregistrer', { table: 'Travaux', obj: Object.assign({}, t0, { statut: 'termine', date_fin: today() }) }); render();
+        toast('Projet terminé', 'Annuler', () => send('enregistrer', { table: 'Travaux', obj: t0 })); break;
+      }
+      case 'pdfcancel': readForm(); S.form.pdf = null; S.keepScroll = true; render(); break;
+      case 'pdfremove': readForm(); S.form.removePdf = true; S.form.pdf = null; S.keepScroll = true; render(); break;
       case 'togglecat': S.openCat = S.openCat === id ? null : id; save('tm_opencat', S.openCat); S.keepScroll = true; render(); break;
       case 'gtab': S.gestion = el.dataset.v; render(); break;
       case 'new': openForm(el.dataset.table, null); break;
@@ -806,8 +968,8 @@ const API_MIN = 2;                // version minimale du script
         const f = S.form;
         if (f.table === 'Categories' && S.data.taches.some(t => t.id_categorie === f.o.id)) { alert('Cette catégorie contient des tâches : déplace-les ou supprime-les d’abord.'); return; }
         if (f.table === 'Compteurs' && S.data.taches.some(t => t.id_compteur === f.o.id)) { alert('Ce compteur est utilisé par des tâches.'); return; }
-        const nm = f.table === 'Devis' ? 'le devis de ' + f.o.prestataire : '« ' + f.o.nom + ' »';
-        if (!confirm('Supprimer définitivement ' + nm + ' ' + ({ Taches: 'et tout son historique ', Compteurs: 'et tous ses relevés ', Travaux: 'et tous ses devis ' }[f.table] || '') + '? Cette action est irréversible.')) return;
+        const nm = f.table === 'Devis' ? 'le devis de ' + f.o.prestataire : f.table === 'Elements' ? '« ' + f.o.libelle + ' »' : '« ' + f.o.nom + ' »';
+        if (!confirm('Supprimer définitivement ' + nm + ' ' + ({ Taches: 'et tout son historique ', Compteurs: 'et tous ses relevés ', Travaux: 'avec ses devis, ses éléments et ses PDF ', Devis: (f.o.fichier_id ? 'et son PDF ' : '') }[f.table] || '') + '? Cette action est irréversible.')) return;
         send('supprimer_definitif', { table: f.table, id: f.o.id });
         S.stack = S.stack.filter(v => !((v.type === 'detail' || v.type === 'travail') && v.id === f.o.id)); S.stack.pop(); S.form = null; render(); break;
       }
@@ -831,6 +993,34 @@ const API_MIN = 2;                // version minimale du script
 
   document.addEventListener('focusin', e => { if (e.target.matches('input,textarea,select')) document.body.classList.add('kb'); });
   document.addEventListener('focusout', () => document.body.classList.remove('kb'));
+  // Aperçu du calcul acompte / solde pendant la saisie, sans redessiner (le champ garde le focus)
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'l_ac' || !S.sheet || S.sheet.type !== 'lancer') return;
+    S.sheet.acompte = e.target.value;
+    const d = S.data.devis.find(x => x.id === S.sheet.devis), box = document.querySelector('.sheet .calc');
+    if (!d || !box) return;
+    const a = C.acompteEuros(d.montant, S.sheet.acompte, S.sheet.unit), mt = C.num(d.montant);
+    box.innerHTML = '<span>Acompte <b>' + (a === null ? '—' : eur(a)) + '</b></span><span>Solde <b>' + (a === null ? '—' : eur(mt - a)) + '</b></span>';
+  });
+  // PDF du devis : lu en base64, envoyé à l'enregistrement du devis
+  document.addEventListener('change', e => {
+    if (e.target.id !== 'f_pdf' || !S.form) return;
+    const file = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) { alert('PDF trop lourd : 10 Mo au plus.'); return; }
+    const f = S.form; readForm();
+    const rd = new FileReader();
+    rd.onload = () => {
+      const u8 = new Uint8Array(rd.result);
+      if (!(u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46)) { alert('Ce fichier n’est pas un PDF.'); return; }
+      let bin = ''; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+      if (S.form !== f) return;
+      f.pdf = { nom: /\.pdf$/i.test(file.name) ? file.name : file.name + '.pdf', size: file.size, base64: btoa(bin) }; f.removePdf = false;
+      S.keepScroll = true; render();
+    };
+    rd.onerror = () => alert('Lecture du fichier impossible.');
+    rd.readAsArrayBuffer(file);
+  });
   window.addEventListener('online', sync);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
 
